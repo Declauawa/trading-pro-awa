@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body style="background:#06142e;color:#fff;font-family:Arial;padding:12px">
+<h3>Test prix réels Deriv</h3>
+<p id="s">Connexion…</p>
+<p id="p" style="font-size:28px;font-weight:bold"></p>
+<pre id="r" style="white-space:pre-wrap;font-size:11px;color:#9cc2ff"></pre>
+<script>
+var ws=new WebSocket("wss://api.derivws.com/trading/v1/options/ws/public");
+ws.onopen=function(){
+  document.getElementById('s').textContent='Connecté';
+  ws.send(JSON.stringify({ticks:"R_50",subscribe:1}));
+  ws.send(JSON.stringify({active_symbols:"brief"}));
+};
+ws.onmessage=function(e){
+  var d=JSON.parse(e.data);
+  if(d.tick){document.getElementById('p').textContent='R_50 : '+d.tick.quote;}
+  else{document.getElementById('r').textContent=JSON.stringify(d).slice(0,1500);}
+};
+ws.onerror=function(){document.getElementById('s').textContent='Erreur de connexion';};
+</script>
+</body></html>
