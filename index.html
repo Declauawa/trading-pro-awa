@@ -1,1 +1,517 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRADING PRO AWA</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#06142e;font-family:Arial,sans-serif}
+#app{position:relative;max-width:480px;margin:0 auto;container-type:inline-size}
+#bg{display:block;width:100%;height:auto}
+#c{position:absolute;left:1.5%;top:26.4%;width:97%;height:31.2%}
+.z{position:absolute;background:transparent;border:0;color:transparent}
+#achat{left:13%;top:78.6%;width:21.8%;height:4.3%}
+#ai{left:38.4%;top:78.6%;width:23.3%;height:4.3%}
+#vente{left:65%;top:78.6%;width:21.9%;height:4.3%}
+#stop{left:11.9%;top:84%;width:76.3%;height:4.4%}
+.nav{top:90%;width:25%;height:10%}
+#wal{left:85%;top:5.3%;width:12.6%;height:6.6%}
+.ov{position:absolute;background:#0b1f4a;color:#fff;font-weight:bold;display:flex;align-items:center}
+#balbox{left:46.1%;top:7.3%;width:32.1%;height:6.3%;background:#0b1d45;border:1px solid #2b427a;border-radius:14px;flex-direction:column;justify-content:center;text-align:center;cursor:pointer}
+#balbox small{color:#7fb2ff;font-size:2.8cqw}
+#balv{font-size:4.6cqw}
+#pairbox{left:2.3%;top:14.8%;width:49.2%;height:4.9%;background:#10264f;border:1px solid #27407a;border-radius:12px;padding:0 3%;justify-content:space-between;font-size:3.3cqw;cursor:pointer}
+#pname{display:flex;align-items:center;white-space:nowrap;overflow:hidden}
+#tbox{left:5.8%;top:65.6%;width:32.4%;height:4.4%;padding-left:2%;font-size:3.9cqw;cursor:pointer}
+#tclock{left:38.2%;top:65.6%;width:7%;height:4.4%}
+#abox{left:53.5%;top:65.6%;width:33.7%;height:4.4%;padding-left:2%}
+#amt{width:100%;background:transparent;border:0;outline:0;color:#fff;font-weight:bold;font-size:3.9cqw;font-family:Arial,sans-serif}
+.pv{flex-direction:column;justify-content:center;text-align:center;font-size:3.1cqw;line-height:1.5;color:#9cc2ff}
+.pv b{color:#fff;font-size:3.3cqw}
+#paybox{left:11.5%;top:72.2%;width:19.5%;height:4.8%}
+#probox{left:77.5%;top:72.2%;width:18%;height:4.8%}
+.fls{display:inline-flex;margin-right:14px}
+.fl{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#0b1d45;align-items:center;justify-content:center;font-size:16px;margin-right:-8px;border:1px solid #27407a;color:#fff;font-weight:bold}
+#tr{position:fixed;top:6px;left:50%;transform:translateX(-50%);width:94%;max-width:460px;z-index:6}
+.otr{background:#0a1d44;border:1px solid #27407a;border-radius:10px;padding:8px 10px;margin-bottom:4px;font-size:13px;color:#fff;font-weight:bold;opacity:.96}
+.otr.up{border-color:#2be06b}.otr.dn{border-color:#ff4040}
+#msg{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);background:rgba(10,29,68,.95);color:#ffd24d;border:2px solid #ffd24d;border-radius:14px;padding:14px 18px;font-size:17px;font-weight:bold;display:none;width:76%;text-align:center;z-index:12;pointer-events:none;white-space:pre-line}
+#msg.w{color:#2be06b;border-color:#2be06b}
+#msg.l{color:#ff5050;border-color:#ff4040}
+#plane{position:absolute;left:50%;top:88%;font-size:36px;display:none;z-index:11;transform:translateX(-50%) rotate(-45deg);pointer-events:none;filter:drop-shadow(0 0 8px #2be06b)}
+#plane.go{display:block;animation:fly 3.2s ease-in forwards}
+@keyframes fly{0%{top:88%;opacity:0}8%{opacity:1}85%{opacity:1}100%{top:21%;opacity:0}}
+#beam{position:absolute;left:1.5%;width:97%;height:4px;top:58%;display:none;z-index:11;background:linear-gradient(90deg,transparent,#2be06b,transparent);box-shadow:0 0 18px 6px rgba(43,224,107,.55);pointer-events:none}
+#beam.go{display:block;animation:sweep 3.2s ease-in-out forwards}
+@keyframes sweep{0%{top:58%;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:26.4%;opacity:0}}
+#err{display:none;color:#ffd24d;padding:20px;text-align:center}
+#sheet{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.65);display:none;z-index:10}
+#sin{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;max-height:80%;overflow:auto;background:#0a1d44;border-radius:16px 16px 0 0;padding:14px;color:#fff}
+#sin h3{font-size:17px;margin-bottom:10px}
+#sin h4{color:#7fb2ff;font-size:13px;margin:12px 0 6px}
+#sin p{font-size:14px;line-height:1.5;margin-bottom:8px;color:#cfe2ff}
+#sin button.it{display:flex;align-items:center;width:100%;text-align:left;background:#10264f;color:#fff;border:1px solid #27407a;border-radius:10px;padding:10px 12px;margin-bottom:6px;font-size:16px}
+#sin input{background:#10264f;color:#fff;border:1px solid #27407a;border-radius:10px;padding:10px;font-size:16px;width:100%;margin-bottom:8px}
+.two{display:flex;gap:8px}
+.ok{width:100%;background:#15803d;color:#fff;border:0;border-radius:10px;padding:12px;font-size:16px;font-weight:bold;margin:4px 0}
+.ok.red{background:#b91c1c}
+.cl{width:100%;background:transparent;color:#9cc2ff;border:0;padding:10px;font-size:15px;margin-top:6px}
+.acc{display:flex;justify-content:space-between;align-items:center;background:#10264f;border:1px solid #27407a;border-radius:12px;padding:14px;margin-bottom:8px}
+.acc.on{border-color:#2be06b}
+.acc small{color:#9cc2ff}
+.amt2{font-weight:bold;font-size:17px}
+.row2{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid #1b3366}
+.w{color:#2be06b}.l{color:#ff4040}
+</style>
+</head>
+<body>
+<div id="err">Image introuvable : vérifiez le nom du fichier photo dans index.html.</div>
+<div id="tr"></div>
+<div id="app">
+  <img id="bg" src="file_000000007f208208b9f4bcaec1a57c10.png" alt="TRADING PRO AWA"
+       onerror="this.style.display='none';document.getElementById('err').style.display='block'">
+  <canvas id="c" width="912" height="522"></canvas>
 
+  <div class="ov" id="balbox" onclick="openWallet()"><small>Compte démo ▾</small><span id="balv">10,000.00</span></div>
+  <button class="z" id="wal" onclick="openWallet()"></button>
+  <div class="ov" id="pairbox" onclick="openPairs()"><span id="pname"></span><span>▾</span></div>
+  <div class="ov" id="tbox" onclick="openTime()"><span id="tval">00:00:08</span></div>
+  <button class="z" id="tclock" onclick="openTime()"></button>
+  <div class="ov" id="abox"><input id="amt" type="text" inputmode="decimal" value="100" oninput="calc()" onblur="fixAmt()"></div>
+  <div class="ov pv" id="paybox">Paiement<b id="pay">$170</b></div>
+  <div class="ov pv" id="probox">Profit<b id="pro">+$70</b></div>
+
+  <button class="z" id="achat" onclick="placeTrade('ACHAT')"></button>
+  <button class="z" id="ai" onclick="runScan()"></button>
+  <button class="z" id="vente" onclick="placeTrade('VENTE')"></button>
+  <button class="z" id="stop" onclick="stopTrades()"></button>
+  <button class="z nav" style="left:0" onclick="openHist()"></button>
+  <button class="z nav" style="left:25%" onclick="runScan()"></button>
+  <button class="z nav" style="left:50%" onclick="soon('Trading Social')"></button>
+  <button class="z nav" style="left:75%" onclick="soon('Plus')"></button>
+
+  <div id="beam"></div>
+  <div id="plane">✈️</div>
+  <div id="msg"></div>
+</div>
+<div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sin"></div></div>
+
+<script>
+var PAIRS=[
+{n:'EUR/USD',b:1.0850,d:5,v:0.0001,g:'Forex'},
+{n:'GBP/USD',b:1.2650,d:5,v:0.0001,g:'Forex'},
+{n:'USD/JPY',b:150.20,d:3,v:0.0001,g:'Forex'},
+{n:'AUD/USD',b:0.6550,d:5,v:0.0001,g:'Forex'},
+{n:'USD/CAD',b:1.3600,d:5,v:0.0001,g:'Forex'},
+{n:'AUD/CAD',b:0.8146,d:5,v:0.0001,g:'Forex'},
+{n:'EUR/GBP',b:0.8580,d:5,v:0.0001,g:'Forex'},
+{n:'EUR/JPY',b:163.00,d:3,v:0.0001,g:'Forex'},
+{n:'GBP/JPY',b:190.00,d:3,v:0.0001,g:'Forex'},
+{n:'USD/CHF',b:0.8800,d:5,v:0.0001,g:'Forex'},
+{n:'NZD/USD',b:0.6100,d:5,v:0.0001,g:'Forex'},
+{n:'AUD/JPY',b:98.40,d:3,v:0.0001,g:'Forex'},
+{n:'EUR/AUD',b:1.6550,d:5,v:0.0001,g:'Forex'},
+{n:'EUR/CAD',b:1.4750,d:5,v:0.0001,g:'Forex'},
+{n:'GBP/AUD',b:1.9300,d:5,v:0.0001,g:'Forex'},
+{n:'CAD/JPY',b:110.50,d:3,v:0.0001,g:'Forex'},
+{n:'BTC/USD',b:90000,d:2,v:0.0004,g:'Crypto'},
+{n:'ETH/USD',b:3300,d:2,v:0.0004,g:'Crypto'},
+{n:'LTC/USD',b:95,d:2,v:0.0004,g:'Crypto'},
+{n:'XRP/USD',b:2.2,d:4,v:0.0004,g:'Crypto'},
+{n:'SOL/USD',b:190,d:2,v:0.0004,g:'Crypto'},
+{n:'BNB/USD',b:650,d:2,v:0.0004,g:'Crypto'},
+{n:'ADA/USD',b:0.9,d:4,v:0.0004,g:'Crypto'},
+{n:'DOGE/USD',b:0.32,d:5,v:0.0004,g:'Crypto'},
+{n:'TRX/USD',b:0.25,d:5,v:0.0004,g:'Crypto'},
+{n:'LINK/USD',b:22,d:3,v:0.0004,g:'Crypto'},
+{n:'BCH/USD',b:480,d:2,v:0.0004,g:'Crypto'},
+{n:'XLM/USD',b:0.4,d:5,v:0.0004,g:'Crypto'},
+{n:'Volatility 10 Index',b:6500,d:3,v:0.0003,g:'Indices synthétiques'},
+{n:'Volatility 25 Index',b:2200,d:3,v:0.0004,g:'Indices synthétiques'},
+{n:'Volatility 50 Index',b:270,d:4,v:0.0005,g:'Indices synthétiques'},
+{n:'Volatility 75 Index',b:600000,d:2,v:0.0006,g:'Indices synthétiques'},
+{n:'Volatility 100 Index',b:800,d:2,v:0.0007,g:'Indices synthétiques'},
+{n:'Boom 500 Index',b:5800,d:3,v:0.0004,g:'Indices synthétiques'},
+{n:'Crash 500 Index',b:5600,d:3,v:0.0004,g:'Indices synthétiques'},
+{n:'Boom 1000 Index',b:9500,d:3,v:0.0004,g:'Indices synthétiques'},
+{n:'Crash 1000 Index',b:9200,d:3,v:0.0004,g:'Indices synthétiques'}
+];
+var FL={EUR:'🇪🇺',USD:'🇺🇸',GBP:'🇬🇧',JPY:'🇯🇵',AUD:'🇦🇺',CAD:'🇨🇦',CHF:'🇨🇭',NZD:'🇳🇿'};
+var COIN={BTC:['₿','#f7931a'],ETH:['Ξ','#627eea'],LTC:['Ł','#8c8c8c'],XRP:['✕','#3a4350'],SOL:['◎','#7b3fe4'],BNB:['◆','#d9a21b'],ADA:['₳','#0033ad'],DOGE:['Ð','#c2a633'],TRX:['▼','#ef0027'],LINK:['⬡','#2a5ada'],BCH:['Ƀ','#6aa83a'],XLM:['✦','#14a0c8']};
+var HIST=1800;
+var DUR=[5,10,15,30,60,120,300];
+var AUTO_MIN=0.01;
+var cur=5,S=[],tm,sec=8,bal=10000,hist=[],opens=[],scanning=false;
+
+function one(code){
+  if(FL[code])return '<span class="fl">'+FL[code]+'</span>';
+  if(COIN[code])return '<span class="fl" style="background:'+COIN[code][1]+'">'+COIN[code][0]+'</span>';
+  return '<span class="fl"></span>';
+}
+function icons(P){
+  var h='';
+  if(P.n.indexOf('/')>0){
+    var a=P.n.split('/');
+    h=one(a[0])+one(a[1]);
+  }else{
+    var e=P.n.indexOf('Boom')===0?'💥':(P.n.indexOf('Crash')===0?'📉':'📈');
+    h='<span class="fl">'+e+'</span>';
+  }
+  return '<span class="fls">'+h+'</span>';
+}
+function shortN(n){return n.replace('Volatility ','Vol ').replace(' Index','');}
+function fm(v){return v.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function pad(n){return n<10?'0'+n:''+n;}
+function fmt(s){return pad(Math.floor(s/3600))+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60);}
+function lab(s){
+  if(s<60)return s+' secondes';
+  if(s<3600){var m=Math.floor(s/60),r=s%60;return m+(m>1?' minutes':' minute')+(r?' '+r+' s':'');}
+  var h=Math.floor(s/3600);return h+(h>1?' heures':' heure');
+}
+
+function save(){
+  var o=0;opens.forEach(function(t){o+=t.amt;});
+  try{localStorage.setItem('tpa1',JSON.stringify({bal:bal+o,hist:hist}));}catch(e){}
+}
+function load(){
+  try{var d=JSON.parse(localStorage.getItem('tpa1')||'null');
+    if(d&&typeof d.bal==='number'){bal=d.bal;hist=d.hist||[];}}catch(e){}
+}
+function updateBal(){document.getElementById('balv').textContent=fm(bal);}
+
+function toast(t,ms,cls){
+  var m=document.getElementById('msg');
+  m.textContent=t;m.className=cls||'';m.style.display='block';
+  clearTimeout(tm);tm=setTimeout(function(){m.style.display='none';},ms||2500);
+}
+function soon(n){toast(n+' : bientôt disponible.',2500);}
+function closeSheet(){document.getElementById('sheet').style.display='none';}
+function showSheet(h){document.getElementById('sin').innerHTML=h;document.getElementById('sheet').style.display='block';}
+
+function initAll(){
+  PAIRS.forEach(function(P,i){
+    var a=[],v=P.b;
+    for(var k=0;k<HIST;k++){v+=(Math.random()-0.5)*P.b*P.v;a.push(v);}
+    S[i]={h:a,pts:a.slice(-90),p:v};
+  });
+}
+function stepAll(){
+  S.forEach(function(s,i){
+    var P=PAIRS[i];
+    s.p+=(Math.random()-0.5)*P.b*P.v;
+    s.pts.push(s.p);s.pts.shift();
+    s.h.push(s.p);s.h.shift();
+  });
+}
+function showPair(){
+  var P=PAIRS[cur];
+  document.getElementById('pname').innerHTML=icons(P)+'<span>'+shortN(P.n)+'</span>';
+}
+
+function calc(){
+  var a=parseFloat(document.getElementById('amt').value.replace(',','.'));
+  if(isNaN(a))a=0;
+  document.getElementById('pay').textContent='$'+fm(a*1.7);
+  document.getElementById('pro').textContent='+$'+fm(a*0.7);
+}
+function fixAmt(){
+  var el=document.getElementById('amt'),a=parseFloat(el.value.replace(',','.'));
+  if(isNaN(a)||a<1)a=1;
+  el.value=a;calc();
+}
+
+function openPairs(){
+  showSheet('<h3>Choisir une paire</h3><input id="q" placeholder="Rechercher (ex : EUR, BTC, Volatility)" oninput="filt()"><div id="list"></div><button class="cl" onclick="closeSheet()">Fermer</button>');
+  filt();
+}
+function filt(){
+  var q=(document.getElementById('q').value||'').toLowerCase(),h='',g='';
+  PAIRS.forEach(function(P,i){
+    if(P.n.toLowerCase().indexOf(q)<0)return;
+    if(P.g!==g){g=P.g;h+='<h4>'+g+'</h4>';}
+    h+='<button class="it" onclick="setPair('+i+')">'+icons(P)+'<span>'+P.n+(i===cur?'  ✓':'')+'</span></button>';
+  });
+  document.getElementById('list').innerHTML=h||'<p>Aucune paire trouvée.</p>';
+}
+function setPair(i){cur=i;showPair();draw();closeSheet();}
+
+function openTime(){
+  var pre=[5,8,15,30,60,120,180,300,600,900,1800,3600],h='<h3>Choisir la durée</h3>';
+  pre.forEach(function(s){h+='<button class="it" onclick="setTime('+s+')">'+lab(s)+(s===sec?'  ✓':'')+'</button>';});
+  h+='<h4>Ou votre propre durée</h4><div class="two"><input id="cm" type="number" inputmode="numeric" placeholder="Minutes" min="0"><input id="cs" type="number" inputmode="numeric" placeholder="Secondes" min="0"></div><button class="ok" onclick="customTime()">OK</button><button class="cl" onclick="closeSheet()">Fermer</button>';
+  showSheet(h);
+}
+function setTime(s){sec=s;document.getElementById('tval').textContent=fmt(sec);closeSheet();}
+function customTime(){
+  var m=parseInt(document.getElementById('cm').value)||0,s=parseInt(document.getElementById('cs').value)||0,t=m*60+s;
+  if(t<1){toast('Entrez au moins 1 seconde.',2000);return;}
+  if(t>86399)t=86399;
+  setTime(t);
+}
+
+function openWallet(){
+  showSheet('<h3>Portefeuille</h3>'+
+  '<div class="acc on"><div><b>Compte démo</b><br><small>Argent virtuel · actif</small></div><div class="amt2">'+fm(bal)+' USD</div></div>'+
+  '<div class="acc"><div><b>Compte réel</b><br><small>Deriv non connecté</small></div><div class="amt2">— USD</div></div>'+
+  '<button class="ok" onclick="closeSheet();soon(\'La connexion Deriv\')">Connecter Deriv</button>'+
+  '<button class="ok red" onclick="resetDemo()">Remettre le compte démo à 10 000 USD</button>'+
+  '<button class="cl" onclick="closeSheet()">Fermer</button>');
+}
+function resetDemo(){
+  opens=[];bal=10000;hist=[];save();updateBal();renderOpen();closeSheet();toast('Compte démo remis à 10 000 USD.',2500);
+}
+
+function placeTrade(dir){
+  var a=parseFloat(document.getElementById('amt').value.replace(',','.'));
+  if(isNaN(a)||a<1){toast('Entrez un montant d\'au moins 1.',2500);return;}
+  if(a>bal){toast('Solde insuffisant sur le compte démo.',2500);return;}
+  var now=Date.now();
+  bal-=a;
+  opens.push({dir:dir,idx:cur,pair:PAIRS[cur].n,amt:a,entry:S[cur].p,end:now+sec*1000,peak:0});
+  updateBal();renderOpen();
+  toast((dir==='ACHAT'?'↗ ACHAT':'↘ VENTE')+' placé\n$'+fm(a)+' sur '+PAIRS[cur].n+'\npour '+lab(sec),2000);
+}
+
+function renderOpen(){
+  var now=Date.now(),h='';
+  opens.forEach(function(t){
+    var s=Math.max(0,Math.ceil((t.end-now)/1000));
+    h+='<div class="otr '+(t.dir==='ACHAT'?'up':'dn')+'">'+(t.dir==='ACHAT'?'↗ ACHAT':'↘ VENTE')+' · '+t.pair+' · $'+fm(t.amt)+' · '+fmt(s)+'</div>';
+  });
+  document.getElementById('tr').innerHTML=h;
+}
+
+/* Gain ou perte actuel d'un trade en cours */
+function curPnl(t){
+  var P=PAIRS[t.idx],px=S[t.idx].p;
+  var move=(px-t.entry)/t.entry*(t.dir==='ACHAT'?1:-1);
+  var f=move/(P.v*1.5);
+  if(f>1)f=1;
+  if(f<-1)f=-1;
+  return f>0?f*t.amt*0.7:f*t.amt;
+}
+
+/* ARRÊT AUTOMATIQUE : protège seulement un GAIN.
+   Si le trade a déjà été en gain et que le gain baisse mais reste positif, le trade s'arrête.
+   Si le gain tombe à zéro ou en perte, le bot ne s'arrête PAS : il continue jusqu'à la fin du temps. */
+function autoStop(){
+  var tot=0,n=0,stamp=new Date().toLocaleTimeString('fr-FR');
+  opens=opens.filter(function(t){
+    var p=curPnl(t);
+    if(p>=AUTO_MIN&&p>t.peak)t.peak=p;
+    if(t.peak>=AUTO_MIN&&p<t.peak&&p>=AUTO_MIN){
+      bal+=t.amt+p;
+      tot+=p;n++;
+      hist.unshift({pair:t.pair,dir:t.dir,amt:t.amt,res:1,pnl:p,stopped:true,time:stamp});
+      return false;
+    }
+    return true;
+  });
+  if(n){
+    if(hist.length>50)hist.length=50;
+    updateBal();save();
+    toast('🛡 Arrêt automatique\nGain sécurisé : +$'+fm(tot),5000,'w');
+  }
+}
+
+function settle(){
+  var now=Date.now(),changed=false,msg='',cls='';
+  opens=opens.filter(function(t){
+    if(now<t.end)return true;
+    var px=S[t.idx].p,res;
+    if(px===t.entry){res=0;}else{res=((t.dir==='ACHAT')===(px>t.entry))?1:-1;}
+    var pnl=res===1?t.amt*0.7:(res===0?0:-t.amt);
+    bal+=t.amt+pnl;
+    hist.unshift({pair:t.pair,dir:t.dir,amt:t.amt,res:res,pnl:pnl,time:new Date().toLocaleTimeString('fr-FR')});
+    if(hist.length>50)hist.pop();
+    msg=res===1?'✅ Gagné : +$'+fm(t.amt*0.7):(res===0?'↔ Égalité : mise remboursée':'❌ Perdu : -$'+fm(t.amt));
+    msg+='\n'+t.pair;
+    cls=res===1?'w':(res===-1?'l':'');
+    changed=true;
+    return false;
+  });
+  if(changed){
+    updateBal();save();
+    toast(msg,5000,cls);
+  }
+}
+
+function stopTrades(){
+  if(!opens.length){toast('Aucun trade en cours à arrêter.',2500);return;}
+  var tot=0,n=opens.length,stamp=new Date().toLocaleTimeString('fr-FR');
+  opens.forEach(function(t){
+    var P=PAIRS[t.idx],px=S[t.idx].p;
+    var move=(px-t.entry)/t.entry*(t.dir==='ACHAT'?1:-1);
+    var f=move/(P.v*1.5);
+    if(f>1)f=1;
+    if(f<-1)f=-1;
+    var pnl=f>0?f*t.amt*0.7:f*t.amt;
+    bal+=t.amt+pnl;
+    tot+=pnl;
+    hist.unshift({pair:t.pair,dir:t.dir,amt:t.amt,res:pnl>0.004?1:(pnl<-0.004?-1:0),pnl:pnl,stopped:true,time:stamp});
+  });
+  if(hist.length>50)hist.length=50;
+  opens=[];
+  updateBal();save();renderOpen();
+  var head=n>1?'⏹ '+n+' trades arrêtés':'⏹ Trade arrêté';
+  if(tot>0.004){
+    toast(head+'\nGain sécurisé : +$'+fm(tot),5000,'w');
+  }else if(tot<-0.004){
+    toast(head+'\nPerte limitée : -$'+fm(Math.abs(tot)),5000,'l');
+  }else{
+    toast(head+'\nMise remboursée',5000,'');
+  }
+}
+
+function openHist(){
+  var w=0,l=0,h='<h3>Transactions</h3>';
+  hist.forEach(function(t){if(t.res===1)w++;else if(t.res===-1)l++;});
+  h+='<p>Gagnés : <b class="w">'+w+'</b> · Perdus : <b class="l">'+l+'</b></p>';
+  if(!hist.length)h+='<p>Aucun trade pour l\'instant.</p>';
+  hist.forEach(function(t){
+    h+='<div class="row2"><span>'+(t.dir==='ACHAT'?'↗':'↘')+' '+t.pair+(t.stopped?' ⏹':'')+'<br><small>'+t.time+' · $'+fm(t.amt)+'</small></span><b class="'+(t.res===1?'w':(t.res===-1?'l':''))+'">'+(t.pnl>=0?'+':'-')+'$'+fm(Math.abs(t.pnl))+'</b></div>';
+  });
+  h+='<button class="cl" onclick="closeSheet()">Fermer</button>';
+  showSheet(h);
+}
+
+/* ===== ANALYSE INTELLIGENTE ===== */
+
+/* Tendance sur les n derniers points (plus le chiffre est grand, plus la tendance est nette) */
+function tstat(a,n){
+  var L=a.length,r=[],k,m=0;
+  for(k=L-n;k<L;k++){var x=(a[k]-a[k-1])/a[k-1];r.push(x);m+=x;}
+  m/=n;
+  var v=0;for(k=0;k<n;k++)v+=(r[k]-m)*(r[k]-m);
+  var sd=Math.sqrt(v/(n-1))||1e-12;
+  return m/(sd/Math.sqrt(n));
+}
+
+/* RSI : dit si le prix est déjà trop monté (surachat) ou trop descendu (survente) */
+function rsiOf(a,n){
+  var L=a.length,g=0,lo=0,k;
+  for(k=L-n;k<L;k++){var d=a[k]-a[k-1];if(d>0)g+=d;else lo-=d;}
+  return lo===0?100:100-100/(1+g/lo);
+}
+
+/* Test dans le passé : sur cette paire, quand la tendance montait/descendait,
+   est-ce que le prix a continué dans le même sens après d secondes ? (0.50 = hasard) */
+function hitRate(a,d){
+  var m=Math.max(10,Math.min(d*2,120)),L=a.length,hit=0,tot=0,k;
+  for(k=m;k<L-d;k++){
+    var s=a[k]-a[k-m],f=a[k+d]-a[k];
+    if(s===0||f===0)continue;
+    tot++;
+    if((s>0)===(f>0))hit++;
+  }
+  return tot?hit/tot:0.5;
+}
+
+function analysePair(i){
+  var a=S[i].h;
+  /* 1. Tendance sur plusieurs périodes : 20 s, 1 min, 3 min, 10 min, 30 min */
+  var T=[tstat(a,20),tstat(a,60),tstat(a,180),tstat(a,600),tstat(a,1700)];
+  var W=[0.35,0.25,0.20,0.12,0.08];
+  var w=0,k;
+  for(k=0;k<5;k++)w+=T[k]*W[k];
+  var dir=w>=0?'ACHAT':'VENTE';
+  /* 2. Accord : combien de périodes vont dans le même sens */
+  var ag=0;
+  for(k=0;k<5;k++){if((T[k]>=0)===(w>=0))ag++;}
+  ag/=5;
+  /* 3. Prix déjà trop monté ou trop descendu ? */
+  var rsi=rsiOf(a,14);
+  var extreme=(dir==='ACHAT'&&rsi>78)||(dir==='VENTE'&&rsi<22);
+  /* 4. Meilleure durée : celle où la tendance de cette paire a le mieux marché dans le passé */
+  var bd=DUR[0],bh=0;
+  DUR.forEach(function(d){
+    var h=hitRate(a,d);
+    if(h>bh){bh=h;bd=d;}
+  });
+  var score=(bh-0.5)*100+ag*10+Math.min(Math.abs(w),4)*2-(extreme?8:0);
+  var good=(bh>=0.54&&ag>=0.8&&!extreme);
+  return {i:i,dir:dir,score:score,ag:ag,rsi:rsi,d:bd,hit:bh,w:w,good:good};
+}
+
+function runScan(){
+  if(scanning)return;
+  scanning=true;
+  var best=null;
+  PAIRS.forEach(function(P,i){
+    var r=analysePair(i);
+    if(!best||r.score>best.score)best=r;
+  });
+  var pl=document.getElementById('plane'),bm=document.getElementById('beam'),m=document.getElementById('msg');
+  pl.classList.remove('go');bm.classList.remove('go');
+  void pl.offsetWidth;
+  pl.classList.add('go');bm.classList.add('go');
+  var iv=setInterval(function(){
+    var P=PAIRS[Math.floor(Math.random()*PAIRS.length)];
+    clearTimeout(tm);
+    m.className='';
+    m.textContent='🔍 Analyse de '+PAIRS.length+' marchés…\n'+P.n;
+    m.style.display='block';
+  },90);
+  setTimeout(function(){
+    clearInterval(iv);
+    pl.classList.remove('go');bm.classList.remove('go');
+    cur=best.i;showPair();draw();
+    var P=PAIRS[best.i];
+    if(!best.good){
+      toast('⏳ Aucune bonne opportunité\nMeilleure paire : '+P.n+'\nSignal : ATTENDRE\nRelancez le scan dans un moment',6000,'');
+    }else{
+      sec=best.d;
+      document.getElementById('tval').textContent=fmt(sec);
+      var conf=Math.min(90,Math.round(50+(best.hit-0.5)*100+best.ag*10));
+      toast('🎯 Meilleure opportunité\n'+P.n+' → '+best.dir+'\nDurée choisie : '+lab(best.d)+'\nConfiance indicative : '+conf+'%',8000,best.dir==='ACHAT'?'w':'l');
+    }
+    scanning=false;
+  },3200);
+}
+
+function draw(){
+  var P=PAIRS[cur],pts=S[cur].pts,c=document.getElementById('c'),x=c.getContext('2d'),W=c.width,H=c.height,PW=W-150;
+  var g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#0b2a5e');g.addColorStop(1,'#071a40');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(120,170,255,0.15)';x.lineWidth=1;
+  for(var i=1;i<6;i++){x.beginPath();x.moveTo(0,i*H/6);x.lineTo(PW,i*H/6);x.stroke();}
+  for(var j=1;j<8;j++){x.beginPath();x.moveTo(j*PW/8,0);x.lineTo(j*PW/8,H);x.stroke();}
+  var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),r=(mx-mn)||P.b*0.000001;
+  function Y(v){return H-40-(v-mn)/r*(H-100);}
+  function X(k){return k*PW/(pts.length-1);}
+  x.beginPath();
+  pts.forEach(function(v,k){k?x.lineTo(X(k),Y(v)):x.moveTo(X(k),Y(v));});
+  x.strokeStyle='#2f9bff';x.lineWidth=4;x.stroke();
+  x.lineTo(PW,H);x.lineTo(0,H);x.closePath();
+  var f=x.createLinearGradient(0,0,0,H);
+  f.addColorStop(0,'rgba(47,155,255,0.45)');f.addColorStop(1,'rgba(47,155,255,0)');
+  x.fillStyle=f;x.fill();
+  opens.forEach(function(t){
+    if(t.idx!==cur)return;
+    var yy=Y(t.entry);
+    if(yy<0||yy>H)return;
+    x.setLineDash([10,8]);x.strokeStyle=t.dir==='ACHAT'?'#2be06b':'#ff4040';x.lineWidth=2;
+    x.beginPath();x.moveTo(0,yy);x.lineTo(PW,yy);x.stroke();x.setLineDash([]);
+  });
+  x.fillStyle='#9cc2ff';x.font='24px Arial';
+  for(var k=0;k<4;k++){var v=mx-k*r/3;x.fillText(v.toFixed(P.d),PW+12,Y(v)+8);}
+  var last=pts[pts.length-1];
+  x.fillStyle='#2f6bff';x.fillRect(PW+6,Y(last)-24,144,46);
+  x.fillStyle='#fff';x.font='bold 24px Arial';x.fillText(last.toFixed(P.d),PW+10,Y(last)+8);
+  x.beginPath();x.arc(PW,Y(last),9,0,6.3);x.fillStyle='#2f9bff';x.fill();
+}
+
+setInterval(function(){
+  stepAll();
+  autoStop();
+  settle();
+  renderOpen();
+  draw();
+},1000);
+
+load();initAll();showPair();updateBal();draw();calc();
+</script>
+</body>
+</html>
