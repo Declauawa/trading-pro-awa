@@ -141,7 +141,9 @@ var DUR=[5,10,15,30,60,120,300];
 var AUTO_MIN=0.01;
 var cur=0,S=[],tm,sec=8,bal=10000,hist=[],opens=[],scanning=false;
 var botOn=false,botNext=0;
-var DER={on:false,type:'demo',acc:'',bal:null,cur:'USD',ws:null,msg:'',cls:'',busy:false,app:'',tok:''};
+var DER={on:false,type:'demo',acc:'',bal:null,cur:'USD',ws:null,msg:'',cls:'',busy:false,app:'',tok:'',rid:0,req:{},lastT:0};
+/* solde utilisé pour les vérifications : celui du compte Deriv si connecté, sinon la simulation */
+function effBal(){return (DER.on&&DER.bal!==null)?DER.bal:bal;}
 var IDX={};
 PAIRS.forEach(function(P,i){IDX[P.sym]=i;if(P.sym==='R_50')cur=i;});
 
@@ -171,7 +173,7 @@ function lab(s){
 }
 
 function save(){
-  var o=0;opens.forEach(function(t){o+=t.amt;});
+  var o=0;opens.forEach(function(t){if(!t.real)o+=t.amt;});
   try{localStorage.setItem('tpa1',JSON.stringify({bal:bal+o,hist:hist}));}catch(e){}
 }
 function load(){
@@ -242,8 +244,8 @@ function updateBanner(){
   nLive=0;PAIRS.forEach(function(P,i){if(fresh(i))nLive++;});
   var t;
   if(!nLive)t='Connexion aux prix réels Deriv…';
-  else t='Prix réels Deriv ('+nLive+' marchés en direct) · argent virtuel · aucun gain garanti';
-  if(DER.on)t+=' · Compte Deriv '+(DER.type==='demo'?'démo':'RÉEL')+' connecté (trades pas encore branchés)';
+  else if(DER.on)t='Prix réels Deriv ('+nLive+' marchés) · Compte Deriv '+(DER.type==='demo'?'DÉMO':'RÉEL')+' connecté : les trades sont envoyés à Deriv · aucun gain garanti';
+  else t='Prix réels Deriv ('+nLive+' marchés en direct) · simulation, argent virtuel · aucun gain garanti';
   document.getElementById('bn').textContent=t;
 }
 
@@ -295,10 +297,11 @@ function customTime(){
 
 function openWallet(){
   showSheet('<h3>Portefeuille</h3>'+
-  '<div class="acc on"><div><b>Simulation du site</b><br><small>Argent virtuel · actif</small></div><div class="amt2">'+fm(bal)+' USD</div></div>'+
-  '<div class="acc"><div><b>Compte Deriv</b><br><small>'+(DER.on?('Connecté · '+(DER.type==='demo'?'démo ':'réel ')+DER.acc):'Non connecté')+'</small></div><div class="amt2">'+((DER.on&&DER.bal!==null)?fm(DER.bal)+' '+DER.cur:'— USD')+'</div></div>'+
+  (DER.on?
+    '<div class="acc on"><div><b>Compte Deriv '+(DER.type==='demo'?'démo':'RÉEL')+'</b><br><small>Connecté · '+DER.acc+'</small></div><div class="amt2">'+((DER.bal!==null)?fm(DER.bal)+' '+DER.cur:'— '+DER.cur)+'</div></div>'
+   :'<div class="acc on"><div><b>Simulation du site</b><br><small>Argent virtuel · pas de compte Deriv connecté</small></div><div class="amt2">'+fm(bal)+' USD</div></div>')+
   '<button class="ok" onclick="openDeriv()">Connexion Deriv</button>'+
-  '<button class="ok red" onclick="resetDemo()">Remettre le compte démo à 10 000 USD</button>'+
+  (DER.on?'':'<button class="ok red" onclick="resetDemo()">Remettre la simulation à 10 000 USD</button>')+
   '<button class="cl" onclick="closeSheet()">Fermer</button>');
 }
 function resetDemo(){
@@ -306,10 +309,10 @@ function resetDemo(){
 }
 
 function placeTrade(dir,quiet){
-  if(DER.on){toast('Compte Deriv connecté : les trades Deriv ne sont pas encore branchés.\nDéconnecte-toi pour utiliser la simulation.',4500,'l');return;}
   var a=parseFloat(document.getElementById('amt').value.replace(',','.'));
   if(isNaN(a)||a<1){toast('Entrez un montant d\'au moins 1.',2500);return;}
   if(!fresh(cur)){toast('Marché fermé ou sans prix en direct.\nChoisissez un autre marché.',3000,'l');return;}
+  if(DER.on){derivTrade(dir,a,quiet);return;}
   if(a>bal){toast('Solde insuffisant sur le compte démo.',2500);return;}
   var now=Date.now();
   bal-=a;
@@ -341,6 +344,7 @@ function curPnl(t){
 function autoStop(){
   var tot=0,n=0,stamp=new Date().toLocaleTimeString('fr-FR');
   opens=opens.filter(function(t){
+    if(t.real)return true;
     var p=curPnl(t);
     if(p>=AUTO_MIN&&p>t.peak)t.peak=p;
     if(t.peak>=AUTO_MIN&&p<t.peak&&p>=AUTO_MIN){
@@ -361,6 +365,11 @@ function autoStop(){
 function settle(){
   var now=Date.now(),changed=false,msg='',cls='';
   opens=opens.filter(function(t){
+    if(t.real){
+      /* trade Deriv : le résultat vient de Deriv (voir handlePoc). Si rien n'arrive 90 s après la fin, on le retire. */
+      if(now>t.end+90000){toast('Résultat non reçu pour '+t.pair+'.\nVérifie-le dans ton compte Deriv.',6000,'');derivPoll();return false;}
+      return true;
+    }
     if(now<t.end)return true;
     var px=S[t.idx].p,res;
     if(px===t.entry){res=0;}else{res=((t.dir==='ACHAT')===(px>t.entry))?1:-1;}
@@ -383,6 +392,7 @@ function settle(){
 /* ARRÊT MANUEL (règle du simulateur) : en gain = +30% de la mise, en perte = -30% de la mise */
 function stopTrades(){
   if(!opens.length){toast('Aucun trade en cours à arrêter.',2500);return;}
+  if(opens.some(function(t){return t.real;})){toast('Les trades Deriv ne peuvent pas être arrêtés ici.\nIls se terminent à la fin de leur durée.',4500,'l');return;}
   var tot=0,n=opens.length,stamp=new Date().toLocaleTimeString('fr-FR');
   opens.forEach(function(t){
     var P=PAIRS[t.idx],px=S[t.idx].p;
@@ -548,14 +558,14 @@ function toggleBot(){
 function autoBot(){
   if(!botOn)return;
   var st=document.getElementById('aist');
-  if(DER.on){st.textContent='Deriv : trades non branchés';return;}
+  if(DER.on&&DER.type==='real'){st.textContent='Bot bloqué (compte réel)';return;}
   if(opens.length){st.textContent='Couverture en cours';return;}
   if(scanning)return;
   if(Date.now()<botNext){return;}
   st.textContent='Analyse…';
   var a=parseFloat(document.getElementById('amt').value.replace(',','.'));
   if(isNaN(a)||a<1){botOn=false;updateBot();toast('Entrez un montant d\'au moins 1.',2500);return;}
-  if(a*2>bal){
+  if(a*2>effBal()){
     botOn=false;updateBot();
     toast('Solde insuffisant pour une couverture\n(2 mises nécessaires)',3500,'l');
     return;
@@ -654,7 +664,7 @@ function setDMsg(t,cls){
   if(el){el.textContent=t;el.className=cls||'';}
 }
 function derivClose(){
-  var w=DER.ws;DER.ws=null;DER.on=false;
+  var w=DER.ws;DER.ws=null;DER.on=false;DER.req={};
   if(w){try{w.onclose=null;w.close();}catch(e){}}
 }
 function openDeriv(){
@@ -672,7 +682,7 @@ function openDeriv(){
     '<button class="ok" onclick="derivSwitch(\''+(DER.type==='demo'?'real':'demo')+'\')">Passer au compte '+(DER.type==='demo'?'RÉEL':'démo')+' (même token)</button>'+
     '<button class="ok red" onclick="derivDisc()">Déconnecter (retour simulation)</button>'
   :'<button class="ok" onclick="derivConnect()">Se connecter</button>')+
-  '<p style="color:#d9a21b;font-size:13px">Compte démo : le token est mémorisé sur ce téléphone, donc la connexion se refait toute seule. Compte réel : jamais mémorisé, à saisir à chaque fois. Crée le token avec le droit « Trade » seulement, jamais « Paiement/Retrait ». Les trades Deriv ne sont pas encore branchés : le site reste en simulation.</p>'+
+  '<p style="color:#d9a21b;font-size:13px">Compte démo : le token est mémorisé sur ce téléphone, donc la connexion se refait toute seule. Compte réel : jamais mémorisé, à saisir à chaque fois. Crée le token avec le droit « Trade » seulement, jamais « Paiement/Retrait ». Une fois connecté, les boutons ACHAT et VENTE envoient de VRAIS ordres à Deriv sur le compte choisi. Tu peux perdre toute la mise. Aucun gain n\'est garanti.</p>'+
   '<button class="cl" onclick="closeSheet()">Fermer</button>';
   showSheet(h);
 }
@@ -715,6 +725,7 @@ function doDeriv(app,tok,acc,type,fromUser){
     return new Promise(function(res,rej){
       var w,done=false;
       try{w=new WebSocket(url);}catch(e){rej(new Error('WS'));return;}
+      w.onmessage=derivMsg;
       w.onopen=function(){done=true;DER.ws=w;res();};
       w.onerror=function(){if(!done)rej(new Error('WS'));};
       w.onclose=function(){
@@ -737,6 +748,72 @@ function doDeriv(app,tok,acc,type,fromUser){
     setDMsg(t,'l');
   });
 }
+/* ===== TRADES SUR DERIV (via la session ouverte avec le compte choisi) ===== */
+function dSend(o,cb){
+  if(!DER.ws||DER.ws.readyState!==1){cb({error:{message:'Session Deriv fermée. Reconnecte-toi.'}});return;}
+  var id=++DER.rid;DER.req[id]=cb;o.req_id=id;
+  try{DER.ws.send(JSON.stringify(o));}catch(e){delete DER.req[id];cb({error:{message:'Envoi impossible.'}});return;}
+  setTimeout(function(){if(DER.req[id]){delete DER.req[id];cb({error:{message:'Pas de réponse de Deriv (délai dépassé).'}});}},15000);
+}
+function derivMsg(e){
+  var d;try{d=JSON.parse(e.data);}catch(x){return;}
+  if(d.proposal_open_contract){handlePoc(d.proposal_open_contract);return;}
+  var id=d.req_id;
+  if(id&&DER.req[id]){var cb=DER.req[id];delete DER.req[id];cb(d);}
+}
+function derivTrade(dir,a,quiet){
+  var P=PAIRS[cur],idx=cur,s=sec;
+  if(DER.bal!==null&&a>DER.bal){toast('Solde insuffisant sur le compte Deriv ('+fm(DER.bal)+' '+DER.cur+').',3500,'l');return;}
+  if(!quiet&&Date.now()-DER.lastT<1500)return;
+  DER.lastT=Date.now();
+  if(DER.type==='real'&&!confirm('⚠ TRADE RÉEL\n'+(dir==='ACHAT'?'ACHAT (le prix monte)':'VENTE (le prix descend)')+' · '+P.n+'\nMise : '+fm(a)+' '+DER.cur+' · durée : '+lab(s)+'\nTu peux perdre toute la mise. Confirmer ?'))return;
+  var du=(s%3600===0)?[s/3600,'h']:((s%60===0)?[s/60,'m']:[s,'s']);
+  var wantUp=(dir==='ACHAT');
+  function ask(ct,retry){
+    dSend({proposal:1,amount:a,basis:'stake',contract_type:ct,currency:DER.cur,duration:du[0],duration_unit:du[1],underlying_symbol:P.sym},function(r){
+      if(r.error){toast('Deriv a refusé la demande :\n'+(r.error.message||'erreur'),6000,'l');return;}
+      var p=r.proposal;
+      if(!p||!p.id){toast('Réponse Deriv inattendue. Trade annulé.',4000,'l');return;}
+      /* sécurité : on vérifie que le contrat va bien dans le sens demandé avant d'acheter */
+      var lc=String(p.longcode||'').toLowerCase();
+      var up=/higher|above/.test(lc),dn=/lower|below/.test(lc);
+      if(!lc||up===dn){toast('Sens du contrat non vérifiable.\nTrade annulé par sécurité.',5000,'l');return;}
+      if(up!==wantUp){
+        if(retry){toast('Sens du contrat incohérent. Trade annulé par sécurité.',5000,'l');return;}
+        ask(ct==='CALL'?'PUT':'CALL',true);return;
+      }
+      dSend({buy:p.id,price:p.ask_price},function(b){
+        if(b.error){toast('Deriv a refusé l\'achat :\n'+(b.error.message||'erreur'),6000,'l');return;}
+        var bb=b.buy;
+        if(!bb||!bb.contract_id){toast('Achat non confirmé par Deriv.\nVérifie ton compte.',5000,'l');return;}
+        if(typeof bb.balance_after==='number')DER.bal=bb.balance_after;
+        opens.push({dir:dir,idx:idx,pair:P.n,amt:Number(bb.buy_price)||a,entry:Number(p.spot)||S[idx].p,end:Date.now()+s*1000,peak:0,real:true,cid:bb.contract_id});
+        updateBal();renderOpen();
+        if(DER.ws&&DER.ws.readyState===1){try{DER.ws.send(JSON.stringify({proposal_open_contract:1,contract_id:bb.contract_id,subscribe:1}));}catch(x){}}
+        if(!quiet)toast((dir==='ACHAT'?'↗ ACHAT':'↘ VENTE')+' envoyé à Deriv ('+(DER.type==='demo'?'démo':'RÉEL')+')\nMise '+fm(Number(bb.buy_price)||a)+' '+DER.cur+' · '+P.n+'\nPaiement si gagné : '+fm(Number(bb.payout)||0)+' '+DER.cur,5000,'');
+      });
+    });
+  }
+  ask(wantUp?'CALL':'PUT',false);
+}
+function handlePoc(c){
+  if(!c||!c.contract_id)return;
+  var t=null,k;
+  for(k=0;k<opens.length;k++){if(opens[k].real&&opens[k].cid===c.contract_id){t=opens[k];break;}}
+  if(!t)return;
+  var done=(c.is_sold===1||c.is_sold==='1'||c.status==='won'||c.status==='lost'||c.status==='sold');
+  if(!done)return;
+  var profit=Number(c.profit);if(isNaN(profit))profit=0;
+  var res=profit>0?1:(profit<0?-1:0);
+  opens=opens.filter(function(x){return x!==t;});
+  hist.unshift({pair:t.pair,dir:t.dir,amt:t.amt,res:res,pnl:profit,time:new Date().toLocaleTimeString('fr-FR')});
+  if(hist.length>50)hist.pop();
+  save();renderOpen();
+  toast((res===1?'✅ Gagné : +':(res===-1?'❌ Perdu : ':'↔ Égalité : '))+fm(Math.abs(profit))+' '+DER.cur+'\n'+t.pair+' ('+(DER.type==='demo'?'démo':'RÉEL')+')',6000,res===1?'w':(res===-1?'l':''));
+  derivPoll();
+  setTimeout(derivPoll,2500);
+}
+
 /* Changer de compte sans retaper le token (le token reste seulement en mémoire) */
 function derivSwitch(type){
   if(DER.busy||!DER.tok)return;
