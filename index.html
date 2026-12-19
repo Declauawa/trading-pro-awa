@@ -343,6 +343,7 @@ function settle(){
   }
 }
 
+/* ARRÊT MANUEL : en gain = +30% de la mise, en perte = -30% de la mise */
 function stopTrades(){
   if(!opens.length){toast('Aucun trade en cours à arrêter.',2500);return;}
   var tot=0,n=opens.length,stamp=new Date().toLocaleTimeString('fr-FR');
@@ -352,7 +353,7 @@ function stopTrades(){
     var f=move/(P.v*1.5);
     if(f>1)f=1;
     if(f<-1)f=-1;
-    var pnl=f>0?f*t.amt*0.7:f*t.amt;
+    var pnl=f>0?t.amt*0.3:(f<0?-t.amt*0.3:0);
     bal+=t.amt+pnl;
     tot+=pnl;
     hist.unshift({pair:t.pair,dir:t.dir,amt:t.amt,res:pnl>0.004?1:(pnl<-0.004?-1:0),pnl:pnl,stopped:true,time:stamp});
