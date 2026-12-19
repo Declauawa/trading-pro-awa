@@ -33,7 +33,7 @@ body{background:#06142e;font-family:Arial,sans-serif}
 #probox{left:77.5%;top:72.2%;width:18%;height:4.8%}
 .fls{display:inline-flex;margin-right:14px}
 .fl{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#0b1d45;align-items:center;justify-content:center;font-size:16px;margin-right:-8px;border:1px solid #27407a;color:#fff;font-weight:bold}
-#tr{position:fixed;top:6px;left:50%;transform:translateX(-50%);width:94%;max-width:460px;z-index:6}
+#tr{position:fixed;top:6px;left:50%;transform:translateX(-50%);width:94%;max-width:460px;z-index:6;pointer-events:none}
 .otr{background:#0a1d44;border:1px solid #27407a;border-radius:10px;padding:8px 10px;margin-bottom:4px;font-size:13px;color:#fff;font-weight:bold;opacity:.96}
 .otr.up{border-color:#2be06b}.otr.dn{border-color:#ff4040}
 #msg{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);background:rgba(10,29,68,.95);color:#ffd24d;border:2px solid #ffd24d;border-radius:14px;padding:14px 18px;font-size:17px;font-weight:bold;display:none;width:76%;text-align:center;z-index:12;pointer-events:none;white-space:pre-line}
@@ -63,6 +63,11 @@ body{background:#06142e;font-family:Arial,sans-serif}
 .amt2{font-weight:bold;font-size:17px}
 .row2{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid #1b3366}
 .w{color:#2be06b}.l{color:#ff4040}
+#aibot{position:fixed;top:70px;right:12px;z-index:9;touch-action:none;text-align:center;user-select:none;-webkit-user-select:none}
+#aib{width:56px;height:56px;border-radius:50%;border:2px solid #27407a;background:#0b1d45;color:#fff;font-weight:bold;font-size:18px;box-shadow:0 2px 10px rgba(0,0,0,.6);pointer-events:none}
+#aibot.on #aib{border-color:#2be06b;color:#2be06b;box-shadow:0 0 16px rgba(43,224,107,.8)}
+#aist{font-size:10px;color:#9cc2ff;margin-top:2px;font-weight:bold;text-shadow:0 0 4px #000;white-space:nowrap}
+#aibot.on #aist{color:#2be06b}
 </style>
 </head>
 <body>
@@ -96,6 +101,8 @@ body{background:#06142e;font-family:Arial,sans-serif}
   <div id="msg"></div>
 </div>
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sin"></div></div>
+
+<div id="aibot"><button id="aib">AI</button><div id="aist">OFF</div></div>
 
 <script>
 var PAIRS=[
@@ -143,6 +150,7 @@ var HIST=1800;
 var DUR=[5,10,15,30,60,120,300];
 var AUTO_MIN=0.01;
 var cur=5,S=[],tm,sec=8,bal=10000,hist=[],opens=[],scanning=false;
+var botOn=false,botNext=0;
 
 function one(code){
   if(FL[code])return '<span class="fl">'+FL[code]+'</span>';
@@ -434,14 +442,20 @@ function analysePair(i){
   return {i:i,dir:dir,score:score,ag:ag,rsi:rsi,d:bd,hit:bh,w:w,good:good};
 }
 
-function runScan(){
-  if(scanning)return;
-  scanning=true;
+/* Analyse toutes les paires et renvoie la meilleure */
+function pickBest(){
   var best=null;
   PAIRS.forEach(function(P,i){
     var r=analysePair(i);
     if(!best||r.score>best.score)best=r;
   });
+  return best;
+}
+
+function runScan(){
+  if(scanning)return;
+  scanning=true;
+  var best=pickBest();
   var pl=document.getElementById('plane'),bm=document.getElementById('beam'),m=document.getElementById('msg');
   pl.classList.remove('go');bm.classList.remove('go');
   void pl.offsetWidth;
@@ -469,6 +483,75 @@ function runScan(){
     scanning=false;
   },3200);
 }
+
+/* ===== BOT AUTOMATIQUE (bouton rond AI) ===== */
+
+function updateBot(){
+  var b=document.getElementById('aibot'),s=document.getElementById('aist');
+  if(botOn){b.classList.add('on');}else{b.classList.remove('on');s.textContent='OFF';}
+}
+function toggleBot(){
+  botOn=!botOn;
+  botNext=0;
+  updateBot();
+  if(botOn){
+    document.getElementById('aist').textContent='Analyse…';
+    toast('🤖 AI activé\nIl analyse tous les marchés et trade tout seul.\nTouchez AI pour l\'arrêter.',4000,'w');
+  }else{
+    toast('🤖 AI désactivé',2000,'');
+  }
+}
+function autoBot(){
+  if(!botOn)return;
+  var st=document.getElementById('aist');
+  if(opens.length){st.textContent='Trade en cours';return;}
+  if(scanning)return;
+  if(Date.now()<botNext){return;}
+  st.textContent='Analyse…';
+  var best=pickBest();
+  if(!best.good){
+    botNext=Date.now()+5000;
+    st.textContent='Je cherche…';
+    return;
+  }
+  cur=best.i;showPair();draw();
+  sec=best.d;
+  document.getElementById('tval').textContent=fmt(sec);
+  var n=opens.length;
+  placeTrade(best.dir);
+  if(opens.length===n){
+    botOn=false;updateBot();
+    return;
+  }
+  botNext=Date.now()+sec*1000+3000;
+  st.textContent='Trade en cours';
+}
+
+/* Bouton AI : un clic = activer / désactiver, glisser = déplacer */
+(function(){
+  var box=document.getElementById('aibot'),dragging=false,moved=false,sx=0,sy=0,ox=0,oy=0;
+  box.addEventListener('pointerdown',function(e){
+    var r=box.getBoundingClientRect();
+    sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top;moved=false;dragging=true;
+    try{box.setPointerCapture(e.pointerId);}catch(x){}
+  });
+  box.addEventListener('pointermove',function(e){
+    if(!dragging)return;
+    var dx=e.clientX-sx,dy=e.clientY-sy;
+    if(Math.abs(dx)+Math.abs(dy)>8)moved=true;
+    if(moved){
+      var nx=Math.max(0,Math.min(window.innerWidth-box.offsetWidth,ox+dx));
+      var ny=Math.max(0,Math.min(window.innerHeight-box.offsetHeight,oy+dy));
+      box.style.left=nx+'px';box.style.top=ny+'px';box.style.right='auto';
+    }
+  });
+  box.addEventListener('pointerup',function(){
+    if(!dragging)return;
+    dragging=false;
+    if(!moved)toggleBot();
+  });
+  box.addEventListener('pointercancel',function(){dragging=false;});
+})();
 
 function draw(){
   var P=PAIRS[cur],pts=S[cur].pts,c=document.getElementById('c'),x=c.getContext('2d'),W=c.width,H=c.height,PW=W-150;
@@ -507,6 +590,7 @@ setInterval(function(){
   stepAll();
   autoStop();
   settle();
+  autoBot();
   renderOpen();
   draw();
 },1000);
