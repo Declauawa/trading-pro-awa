@@ -5,114 +5,89 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TRADING PRO AWA</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0}
-body{background:#06142e radial-gradient(circle at 50% 30%,#0d2a5c,#06142e 70%);color:#fff;font-family:Arial,sans-serif;max-width:480px;margin:0 auto;min-height:100vh;padding:10px 12px 90px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.av{width:52px;height:52px;border-radius:50%;border:3px solid #1fbf5b;background:#cfd8e6;display:flex;align-items:center;justify-content:center;font-size:26px}
-.gift{width:46px;height:46px;border-radius:10px;background:#1b4fd8;display:flex;align-items:center;justify-content:center;font-size:24px}
-.mid{text-align:center;flex:1}
-.mid b{font-size:15px}
-.bal{border:1px solid #27407a;border-radius:12px;padding:4px 10px;margin-top:4px;background:#0a1d44}
-.bal small{display:flex;justify-content:space-between;color:#7fb2ff;font-size:12px}
-.bal div{font-size:22px;font-weight:bold}
-.wal{width:52px;height:52px;border-radius:12px;background:#17a34a;display:flex;align-items:center;justify-content:center;font-size:24px}
-.row{display:flex;gap:8px;margin-top:10px;align-items:stretch}
-.box{border:1px solid #27407a;background:#0a1d44;border-radius:12px;padding:8px 10px}
-select{flex:1;background:#0a1d44;color:#fff;border:1px solid #27407a;border-radius:12px;padding:10px;font-size:16px;font-weight:bold}
-.exp{text-align:center;font-size:12px;color:#9cc2ff}
-.exp b{display:block;font-size:14px;color:#cfe2ff}
-canvas{width:100%;height:280px;display:block;margin-top:8px;background:linear-gradient(#0a2250,#071a3d);border-radius:10px}
-.bar{display:flex;align-items:center;gap:8px;margin:10px 0;font-weight:bold}
-.g{color:#2be06b}.r{color:#ff4040}
-.track{flex:1;height:14px;border-radius:8px;background:linear-gradient(90deg,#1fbf5b,#e11d1d);position:relative}
-.track i{position:absolute;top:-4px;width:10px;height:22px;background:#fff;border-radius:5px;left:33%}
-.field{flex:1}
-.field label{color:#9cc2ff;font-size:14px}
-.ctl{display:flex;align-items:center;justify-content:space-between;margin-top:4px;font-size:22px;font-weight:bold}
-.ctl button{background:#1b3a7a;color:#fff;border:0;border-radius:8px;width:34px;height:34px;font-size:20px}
-.pay{display:flex;justify-content:space-between;align-items:center;text-align:center;margin-top:10px;font-size:14px;color:#9cc2ff}
-.pay big{font-size:26px;font-weight:bold;color:#2be06b}
-.btns{display:flex;gap:8px;margin-top:10px}
-.btns button{flex:1;padding:14px 4px;border-radius:10px;border:1px solid;color:#fff;font-weight:bold;font-size:15px}
-.buy{background:#15803d;border-color:#2be06b}.ai{background:#12408f;border-color:#3b82f6}.sell{background:#b91c1c;border-color:#ff4040}
-.stop{width:100%;margin-top:10px;padding:14px;border-radius:10px;border:1px solid #27407a;background:#0a1d44;color:#fff;font-weight:bold;font-size:16px}
-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;display:flex;justify-content:space-around;background:#08183a;border-top:1px solid #27407a;padding:10px 0;font-size:13px;color:#9cc2ff}
-nav div{text-align:center}
-#msg{margin-top:10px;text-align:center;color:#ffd24d;min-height:20px;font-size:14px}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#06142e;font-family:Arial,sans-serif}
+#app{position:relative;max-width:480px;margin:0 auto}
+#bg{display:block;width:100%;height:auto}
+#c{position:absolute;left:1.5%;top:26.4%;width:97%;height:31.2%}
+.z{position:absolute;background:transparent;border:0;color:transparent}
+#achat{left:13%;top:78.6%;width:21.8%;height:4.3%}
+#ai{left:38.4%;top:78.6%;width:23.3%;height:4.3%}
+#vente{left:65%;top:78.6%;width:21.9%;height:4.3%}
+#stop{left:11.9%;top:84%;width:76.3%;height:4.4%}
+.nav{top:90%;width:25%;height:10%}
+#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0a1d44;color:#ffd24d;border:1px solid #27407a;border-radius:10px;padding:10px 14px;font-size:14px;display:none;max-width:90%;text-align:center}
+#err{display:none;color:#ffd24d;padding:20px;text-align:center}
 </style>
 </head>
 <body>
-<div class="top">
-  <div class="av">👤</div>
-  <div class="gift">🎁</div>
-  <div class="mid"><b>📈 TRADING PRO AWA</b>
-    <div class="bal"><small><span>Démo</span><span>USD ▾</span></small><div id="bal">10,000.00</div></div>
-  </div>
-  <div class="wal">👛</div>
+<div id="err">Image introuvable : vérifiez le nom du fichier photo dans index.html.</div>
+<div id="app">
+  <img id="bg" src="file_000000007f208208b9f4bcaec1a57c10.png" alt="TRADING PRO AWA"
+       onerror="this.style.display='none';document.getElementById('err').style.display='block'">
+  <canvas id="c" width="912" height="522"></canvas>
+  <button class="z" id="achat" onclick="act('ACHAT')"></button>
+  <button class="z" id="ai" onclick="act('AI SCAN')"></button>
+  <button class="z" id="vente" onclick="act('VENTE')"></button>
+  <button class="z" id="stop" onclick="stopGo()"></button>
+  <button class="z nav" style="left:0" onclick="act('Transactions')"></button>
+  <button class="z nav" style="left:25%" onclick="act('Signaux')"></button>
+  <button class="z nav" style="left:50%" onclick="act('Trading Social')"></button>
+  <button class="z nav" style="left:75%" onclick="act('Plus')"></button>
 </div>
-
-<div class="row">
-  <select id="pair">
-    <option>Volatility 10 Index</option>
-    <option>Volatility 25 Index</option>
-    <option>Volatility 100 Index</option>
-    <option>EUR/USD</option>
-  </select>
-  <div class="box exp">Délai d'expiration<b id="clock">--:--:--</b></div>
-</div>
-
-<canvas id="c" width="640" height="560"></canvas>
-
-<div class="bar"><span class="g" id="pg">33%</span><div class="track"><i id="mk"></i></div><span class="r" id="pr">67%</span></div>
-
-<div class="row">
-  <div class="box field"><label>Temps (sec)</label>
-    <div class="ctl"><button onclick="chg('t',-1)">−</button><span id="t">8</span><button onclick="chg('t',1)">+</button></div></div>
-  <div class="box field"><label>Montant</label>
-    <div class="ctl"><button onclick="chg('m',-10)">−</button><span id="m">100</span><button onclick="chg('m',10)">+</button></div></div>
-</div>
-
-<div class="box pay"><div>Paiement<br><span id="pay">$170</span></div><big>+70%</big><div>Profit<br><span id="pro">+$70</span></div></div>
-
-<div class="btns">
-  <button class="buy" onclick="act('ACHAT')">↗ ACHAT</button>
-  <button class="ai" onclick="act('AI SCAN')">🔍 AI SCAN</button>
-  <button class="sell" onclick="act('VENTE')">↘ VENTE</button>
-</div>
-<button class="stop" onclick="stopGo()" id="stop">■ ARRÊT</button>
 <div id="msg"></div>
 
-<nav><div>⇅<br>Transactions</div><div>📡<br>Signaux</div><div>👥<br>Trading Social</div><div>⋯<br>Plus</div></nav>
-
 <script>
-var run=true,vals={t:8,m:100},pts=[],p=100;
-for(var i=0;i<80;i++){p+=(Math.random()-0.5)*0.3;pts.push(p);}
-function chg(k,d){vals[k]=Math.max(k=='t'?1:10,vals[k]+d);document.getElementById(k).textContent=vals[k];
-  document.getElementById('pay').textContent='$'+(vals.m*1.7).toFixed(0);
-  document.getElementById('pro').textContent='+$'+(vals.m*0.7).toFixed(0);}
-function act(n){document.getElementById('msg').textContent=n+' : connexion à Deriv pas encore branchée (mode maquette).';}
-function stopGo(){run=!run;document.getElementById('stop').textContent=run?'■ ARRÊT':'▶ REPRENDRE';}
-function draw(){
-  var c=document.getElementById('c'),x=c.getContext('2d'),W=c.width,H=c.height;
-  x.clearRect(0,0,W,H);
-  var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),r=(mx-mn)||1;
-  x.beginPath();
-  pts.forEach(function(v,i){var X=i*(W-90)/(pts.length-1),Y=H-30-(v-mn)/r*(H-80);i?x.lineTo(X,Y):x.moveTo(X,Y);});
-  x.strokeStyle='#2f9bff';x.lineWidth=4;x.stroke();
-  x.lineTo(W-90,H);x.lineTo(0,H);x.closePath();
-  var g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'rgba(47,155,255,.5)');g.addColorStop(1,'rgba(47,155,255,0)');
-  x.fillStyle=g;x.fill();
-  x.fillStyle='#2f6bff';x.fillRect(W-85,20,85,34);
-  x.fillStyle='#fff';x.font='bold 22px Arial';x.fillText(pts[pts.length-1].toFixed(3),W-80,45);
+var pts=[],p=0.8140,run=true,tm;
+for(var i=0;i<90;i++){p+=(Math.random()-0.5)*0.00006;pts.push(p);}
+
+function act(n){
+  var m=document.getElementById('msg');
+  m.textContent=n+' : connexion à Deriv pas encore branchée (maquette).';
+  m.style.display='block';
+  clearTimeout(tm);
+  tm=setTimeout(function(){m.style.display='none';},3000);
 }
+function stopGo(){
+  run=!run;
+  var m=document.getElementById('msg');
+  m.textContent=run?'Graphique relancé.':'Graphique arrêté.';
+  m.style.display='block';
+  clearTimeout(tm);
+  tm=setTimeout(function(){m.style.display='none';},2000);
+}
+
+function draw(){
+  var c=document.getElementById('c'),x=c.getContext('2d'),W=c.width,H=c.height,PW=W-150;
+  var g=x.createLinearGradient(0,0,0,H);
+  g.addColorStop(0,'#0b2a5e');g.addColorStop(1,'#071a40');
+  x.fillStyle=g;x.fillRect(0,0,W,H);
+  x.strokeStyle='rgba(120,170,255,0.15)';x.lineWidth=1;
+  for(var i=1;i<6;i++){x.beginPath();x.moveTo(0,i*H/6);x.lineTo(PW,i*H/6);x.stroke();}
+  for(var j=1;j<8;j++){x.beginPath();x.moveTo(j*PW/8,0);x.lineTo(j*PW/8,H);x.stroke();}
+  var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),r=(mx-mn)||0.000001;
+  function Y(v){return H-40-(v-mn)/r*(H-100);}
+  function X(k){return k*PW/(pts.length-1);}
+  x.beginPath();
+  pts.forEach(function(v,k){k?x.lineTo(X(k),Y(v)):x.moveTo(X(k),Y(v));});
+  x.strokeStyle='#2f9bff';x.lineWidth=4;x.stroke();
+  x.lineTo(PW,H);x.lineTo(0,H);x.closePath();
+  var f=x.createLinearGradient(0,0,0,H);
+  f.addColorStop(0,'rgba(47,155,255,0.45)');f.addColorStop(1,'rgba(47,155,255,0)');
+  x.fillStyle=f;x.fill();
+  x.fillStyle='#9cc2ff';x.font='26px Arial';
+  for(var k=0;k<4;k++){var v=mx-k*r/3;x.fillText(v.toFixed(5),PW+16,Y(v)+8);}
+  var last=pts[pts.length-1];
+  x.fillStyle='#2f6bff';x.fillRect(PW+8,Y(last)-24,138,46);
+  x.fillStyle='#fff';x.font='bold 26px Arial';x.fillText(last.toFixed(5),PW+14,Y(last)+9);
+  x.beginPath();x.arc(PW,Y(last),9,0,6.3);x.fillStyle='#2f9bff';x.fill();
+}
+
 setInterval(function(){
   if(!run)return;
-  p+=(Math.random()-0.5)*0.3;pts.push(p);pts.shift();draw();
-  var up=Math.round(30+Math.random()*40);
-  document.getElementById('pg').textContent=up+'%';
-  document.getElementById('pr').textContent=(100-up)+'%';
-  document.getElementById('mk').style.left=up+'%';
-  document.getElementById('clock').textContent=new Date().toLocaleTimeString('fr-FR');
+  p+=(Math.random()-0.5)*0.00006;
+  pts.push(p);pts.shift();
+  draw();
 },1000);
 draw();
 </script>
