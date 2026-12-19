@@ -85,7 +85,7 @@ body{background:#06142e;font-family:Arial,sans-serif}
   <button class="z" id="achat" onclick="placeTrade('ACHAT')"></button>
   <button class="z" id="ai" onclick="runScan()"></button>
   <button class="z" id="vente" onclick="placeTrade('VENTE')"></button>
-  <button class="z" id="stop" onclick="stopGo()"></button>
+  <button class="z" id="stop" onclick="stopTrades()"></button>
   <button class="z nav" style="left:0" onclick="openHist()"></button>
   <button class="z nav" style="left:25%" onclick="runScan()"></button>
   <button class="z nav" style="left:50%" onclick="soon('Trading Social')"></button>
@@ -139,7 +139,7 @@ var PAIRS=[
 ];
 var FL={EUR:'🇪🇺',USD:'🇺🇸',GBP:'🇬🇧',JPY:'🇯🇵',AUD:'🇦🇺',CAD:'🇨🇦',CHF:'🇨🇭',NZD:'🇳🇿'};
 var COIN={BTC:['₿','#f7931a'],ETH:['Ξ','#627eea'],LTC:['Ł','#8c8c8c'],XRP:['✕','#3a4350'],SOL:['◎','#7b3fe4'],BNB:['◆','#d9a21b'],ADA:['₳','#0033ad'],DOGE:['Ð','#c2a633'],TRX:['▼','#ef0027'],LINK:['⬡','#2a5ada'],BCH:['Ƀ','#6aa83a'],XLM:['✦','#14a0c8']};
-var cur=5,S=[],run=true,tm,sec=8,bal=10000,hist=[],opens=[],scanning=false;
+var cur=5,S=[],tm,sec=8,bal=10000,hist=[],opens=[],scanning=false;
 
 function one(code){
   if(FL[code])return '<span class="fl">'+FL[code]+'</span>';
@@ -300,13 +300,40 @@ function settle(){
   }
 }
 
+function stopTrades(){
+  if(!opens.length){toast('Aucun trade en cours à arrêter.',2500);return;}
+  var tot=0,n=opens.length,stamp=new Date().toLocaleTimeString('fr-FR');
+  opens.forEach(function(t){
+    var P=PAIRS[t.idx],px=S[t.idx].p;
+    var move=(px-t.entry)/t.entry*(t.dir==='ACHAT'?1:-1);
+    var f=move/(P.v*1.5);
+    if(f>1)f=1;
+    if(f<-1)f=-1;
+    var pnl=f>0?f*t.amt*0.7:f*t.amt;
+    bal+=t.amt+pnl;
+    tot+=pnl;
+    hist.unshift({pair:t.pair,dir:t.dir,amt:t.amt,res:pnl>0.004?1:(pnl<-0.004?-1:0),pnl:pnl,stopped:true,time:stamp});
+  });
+  if(hist.length>50)hist.length=50;
+  opens=[];
+  updateBal();save();renderOpen();
+  var head=n>1?'⏹ '+n+' trades arrêtés':'⏹ Trade arrêté';
+  if(tot>0.004){
+    toast(head+'\nGain sécurisé : +$'+fm(tot),5000,'w');
+  }else if(tot<-0.004){
+    toast(head+'\nPerte limitée : -$'+fm(Math.abs(tot)),5000,'l');
+  }else{
+    toast(head+'\nMise remboursée',5000,'');
+  }
+}
+
 function openHist(){
   var w=0,l=0,h='<h3>Transactions</h3>';
   hist.forEach(function(t){if(t.res===1)w++;else if(t.res===-1)l++;});
   h+='<p>Gagnés : <b class="w">'+w+'</b> · Perdus : <b class="l">'+l+'</b></p>';
   if(!hist.length)h+='<p>Aucun trade pour l\'instant.</p>';
   hist.forEach(function(t){
-    h+='<div class="row2"><span>'+(t.dir==='ACHAT'?'↗':'↘')+' '+t.pair+'<br><small>'+t.time+' · $'+fm(t.amt)+'</small></span><b class="'+(t.res===1?'w':(t.res===-1?'l':''))+'">'+(t.pnl>=0?'+':'-')+'$'+fm(Math.abs(t.pnl))+'</b></div>';
+    h+='<div class="row2"><span>'+(t.dir==='ACHAT'?'↗':'↘')+' '+t.pair+(t.stopped?' ⏹':'')+'<br><small>'+t.time+' · $'+fm(t.amt)+'</small></span><b class="'+(t.res===1?'w':(t.res===-1?'l':''))+'">'+(t.pnl>=0?'+':'-')+'$'+fm(Math.abs(t.pnl))+'</b></div>';
   });
   h+='<button class="cl" onclick="closeSheet()">Fermer</button>';
   showSheet(h);
@@ -362,8 +389,6 @@ function runScan(){
   },3200);
 }
 
-function stopGo(){run=!run;toast(run?'Graphique relancé.':'Graphique arrêté (les trades continuent).',2500);}
-
 function draw(){
   var P=PAIRS[cur],pts=S[cur].pts,c=document.getElementById('c'),x=c.getContext('2d'),W=c.width,H=c.height,PW=W-150;
   var g=x.createLinearGradient(0,0,0,H);
@@ -401,7 +426,7 @@ setInterval(function(){
   stepAll();
   settle();
   renderOpen();
-  if(run)draw();
+  draw();
 },1000);
 
 load();initAll();showPair();updateBal();draw();calc();
