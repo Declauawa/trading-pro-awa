@@ -32,11 +32,13 @@ body{background:#06142e;font-family:Arial,sans-serif}
 #paybox{left:11.5%;top:72.2%;width:19.5%;height:4.8%}
 #probox{left:77.5%;top:72.2%;width:18%;height:4.8%}
 .fls{display:inline-flex;margin-right:14px}
-.fl{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#0b1d45;align-items:center;justify-content:center;font-size:16px;margin-right:-8px;border:1px solid #27407a}
+.fl{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#0b1d45;align-items:center;justify-content:center;font-size:16px;margin-right:-8px;border:1px solid #27407a;color:#fff;font-weight:bold}
 #tr{position:fixed;top:6px;left:50%;transform:translateX(-50%);width:94%;max-width:460px;z-index:6}
 .otr{background:#0a1d44;border:1px solid #27407a;border-radius:10px;padding:8px 10px;margin-bottom:4px;font-size:13px;color:#fff;font-weight:bold;opacity:.96}
 .otr.up{border-color:#2be06b}.otr.dn{border-color:#ff4040}
-#msg{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#0a1d44;color:#ffd24d;border:1px solid #27407a;border-radius:10px;padding:10px 14px;font-size:14px;display:none;max-width:90%;text-align:center;z-index:12}
+#msg{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);background:rgba(10,29,68,.95);color:#ffd24d;border:2px solid #ffd24d;border-radius:14px;padding:14px 18px;font-size:17px;font-weight:bold;display:none;width:76%;text-align:center;z-index:12;pointer-events:none}
+#msg.w{color:#2be06b;border-color:#2be06b}
+#msg.l{color:#ff5050;border-color:#ff4040}
 #err{display:none;color:#ffd24d;padding:20px;text-align:center}
 #sheet{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.65);display:none;z-index:10}
 #sin{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;max-height:80%;overflow:auto;background:#0a1d44;border-radius:16px 16px 0 0;padding:14px;color:#fff}
@@ -83,8 +85,9 @@ body{background:#06142e;font-family:Arial,sans-serif}
   <button class="z nav" style="left:25%" onclick="openAI()"></button>
   <button class="z nav" style="left:50%" onclick="soon('Trading Social')"></button>
   <button class="z nav" style="left:75%" onclick="soon('Plus')"></button>
+
+  <div id="msg"></div>
 </div>
-<div id="msg"></div>
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sin"></div></div>
 
 <script>
@@ -105,6 +108,18 @@ var PAIRS=[
 {n:'EUR/CAD',b:1.4750,d:5,v:0.0001,g:'Forex'},
 {n:'GBP/AUD',b:1.9300,d:5,v:0.0001,g:'Forex'},
 {n:'CAD/JPY',b:110.50,d:3,v:0.0001,g:'Forex'},
+{n:'BTC/USD',b:90000,d:2,v:0.0004,g:'Crypto'},
+{n:'ETH/USD',b:3300,d:2,v:0.0004,g:'Crypto'},
+{n:'LTC/USD',b:95,d:2,v:0.0004,g:'Crypto'},
+{n:'XRP/USD',b:2.2,d:4,v:0.0004,g:'Crypto'},
+{n:'SOL/USD',b:190,d:2,v:0.0004,g:'Crypto'},
+{n:'BNB/USD',b:650,d:2,v:0.0004,g:'Crypto'},
+{n:'ADA/USD',b:0.9,d:4,v:0.0004,g:'Crypto'},
+{n:'DOGE/USD',b:0.32,d:5,v:0.0004,g:'Crypto'},
+{n:'TRX/USD',b:0.25,d:5,v:0.0004,g:'Crypto'},
+{n:'LINK/USD',b:22,d:3,v:0.0004,g:'Crypto'},
+{n:'BCH/USD',b:480,d:2,v:0.0004,g:'Crypto'},
+{n:'XLM/USD',b:0.4,d:5,v:0.0004,g:'Crypto'},
 {n:'Volatility 10 Index',b:6500,d:3,v:0.0003,g:'Indices synthétiques'},
 {n:'Volatility 25 Index',b:2200,d:3,v:0.0004,g:'Indices synthétiques'},
 {n:'Volatility 50 Index',b:270,d:4,v:0.0005,g:'Indices synthétiques'},
@@ -116,13 +131,19 @@ var PAIRS=[
 {n:'Crash 1000 Index',b:9200,d:3,v:0.0004,g:'Indices synthétiques'}
 ];
 var FL={EUR:'🇪🇺',USD:'🇺🇸',GBP:'🇬🇧',JPY:'🇯🇵',AUD:'🇦🇺',CAD:'🇨🇦',CHF:'🇨🇭',NZD:'🇳🇿'};
+var COIN={BTC:['₿','#f7931a'],ETH:['Ξ','#627eea'],LTC:['Ł','#8c8c8c'],XRP:['✕','#3a4350'],SOL:['◎','#7b3fe4'],BNB:['◆','#d9a21b'],ADA:['₳','#0033ad'],DOGE:['Ð','#c2a633'],TRX:['▼','#ef0027'],LINK:['⬡','#2a5ada'],BCH:['Ƀ','#6aa83a'],XLM:['✦','#14a0c8']};
 var cur=5,S=[],run=true,tm,sec=8,bal=10000,hist=[],opens=[];
 
+function one(code){
+  if(FL[code])return '<span class="fl">'+FL[code]+'</span>';
+  if(COIN[code])return '<span class="fl" style="background:'+COIN[code][1]+'">'+COIN[code][0]+'</span>';
+  return '<span class="fl"></span>';
+}
 function icons(P){
   var h='';
   if(P.n.indexOf('/')>0){
     var a=P.n.split('/');
-    h='<span class="fl">'+(FL[a[0]]||'')+'</span><span class="fl">'+(FL[a[1]]||'')+'</span>';
+    h=one(a[0])+one(a[1]);
   }else{
     var e=P.n.indexOf('Boom')===0?'💥':(P.n.indexOf('Crash')===0?'📉':'📈');
     h='<span class="fl">'+e+'</span>';
@@ -149,12 +170,12 @@ function load(){
 }
 function updateBal(){document.getElementById('balv').textContent=fm(bal);}
 
-function toast(t,ms){
+function toast(t,ms,cls){
   var m=document.getElementById('msg');
-  m.textContent=t;m.style.display='block';
-  clearTimeout(tm);tm=setTimeout(function(){m.style.display='none';},ms||3000);
+  m.textContent=t;m.className=cls||'';m.style.display='block';
+  clearTimeout(tm);tm=setTimeout(function(){m.style.display='none';},ms||2500);
 }
-function soon(n){toast(n+' : bientôt disponible.');}
+function soon(n){toast(n+' : bientôt disponible.',2500);}
 function closeSheet(){document.getElementById('sheet').style.display='none';}
 function showSheet(h){document.getElementById('sin').innerHTML=h;document.getElementById('sheet').style.display='block';}
 
@@ -190,7 +211,7 @@ function fixAmt(){
 }
 
 function openPairs(){
-  showSheet('<h3>Choisir une paire</h3><input id="q" placeholder="Rechercher (ex : EUR, Volatility)" oninput="filt()"><div id="list"></div><button class="cl" onclick="closeSheet()">Fermer</button>');
+  showSheet('<h3>Choisir une paire</h3><input id="q" placeholder="Rechercher (ex : EUR, BTC, Volatility)" oninput="filt()"><div id="list"></div><button class="cl" onclick="closeSheet()">Fermer</button>');
   filt();
 }
 function filt(){
@@ -227,18 +248,19 @@ function openWallet(){
   '<button class="cl" onclick="closeSheet()">Fermer</button>');
 }
 function resetDemo(){
-  opens=[];bal=10000;hist=[];save();updateBal();renderOpen();closeSheet();toast('Compte démo remis à 10 000 USD.');
+  opens=[];bal=10000;hist=[];save();updateBal();renderOpen();closeSheet();toast('Compte démo remis à 10 000 USD.',2500);
 }
 
 function placeTrade(dir){
   var a=parseFloat(document.getElementById('amt').value.replace(',','.'));
-  if(isNaN(a)||a<1){toast('Entrez un montant d\'au moins 1.');return;}
-  if(a>bal){toast('Solde insuffisant sur le compte démo.');return;}
+  if(isNaN(a)||a<1){toast('Entrez un montant d\'au moins 1.',2500);return;}
+  if(a>bal){toast('Solde insuffisant sur le compte démo.',2500);return;}
   var now=Date.now();
   bal-=a;
   opens.push({dir:dir,idx:cur,pair:PAIRS[cur].n,amt:a,entry:S[cur].p,end:now+sec*1000});
   updateBal();renderOpen();
-  toast((dir==='ACHAT'?'↗ ACHAT':'↘ VENTE')+' placé : $'+fm(a)+' sur '+PAIRS[cur].n+' pour '+lab(sec)+'.',2500);
+  toast((dir==='ACHAT'?'↗ ACHAT':'↘ VENTE')+' placé\n$'+fm(a)+' sur '+PAIRS[cur].n+'\npour '+lab(sec),2000);
+  document.getElementById('msg').style.whiteSpace='pre-line';
 }
 
 function renderOpen(){
@@ -251,7 +273,7 @@ function renderOpen(){
 }
 
 function settle(){
-  var now=Date.now(),changed=false,msg='';
+  var now=Date.now(),changed=false,msg='',cls='';
   opens=opens.filter(function(t){
     if(now<t.end)return true;
     var px=S[t.idx].p,res;
@@ -261,11 +283,16 @@ function settle(){
     hist.unshift({pair:t.pair,dir:t.dir,amt:t.amt,res:res,pnl:pnl,time:new Date().toLocaleTimeString('fr-FR')});
     if(hist.length>50)hist.pop();
     msg=res===1?'✅ Gagné : +$'+fm(t.amt*0.7):(res===0?'↔ Égalité : mise remboursée':'❌ Perdu : -$'+fm(t.amt));
-    msg+=' ('+t.pair+')';
+    msg+='\n'+t.pair;
+    cls=res===1?'w':(res===-1?'l':'');
     changed=true;
     return false;
   });
-  if(changed){updateBal();save();toast(msg,4000);}
+  if(changed){
+    updateBal();save();
+    toast(msg,5000,cls);
+    document.getElementById('msg').style.whiteSpace='pre-line';
+  }
 }
 
 function openHist(){
