@@ -68,6 +68,7 @@ body{background:#06142e;font-family:Arial,sans-serif}
 #aibot.on #aib{border-color:#2be06b;color:#2be06b;box-shadow:0 0 16px rgba(43,224,107,.8)}
 #aist{font-size:10px;color:#9cc2ff;margin-top:2px;font-weight:bold;text-shadow:0 0 4px #000;white-space:nowrap}
 #aibot.on #aist{color:#2be06b}
+#bn{max-width:480px;margin:0 auto;background:#06142e;color:#ffd24d;text-align:center;font:bold 12px Arial,sans-serif;padding:10px 8px 24px}
 </style>
 </head>
 <body>
@@ -100,57 +101,46 @@ body{background:#06142e;font-family:Arial,sans-serif}
   <div id="plane">✈️</div>
   <div id="msg"></div>
 </div>
+<div id="bn">Connexion aux prix réels Deriv…</div>
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sin"></div></div>
 
 <div id="aibot"><button id="aib">AI</button><div id="aist">OFF</div></div>
 
 <script>
+/* sym = nom exact du marché chez Deriv (confirmé par la liste active_symbols) */
 var PAIRS=[
-{n:'EUR/USD',b:1.0850,d:5,v:0.0001,g:'Forex'},
-{n:'GBP/USD',b:1.2650,d:5,v:0.0001,g:'Forex'},
-{n:'USD/JPY',b:150.20,d:3,v:0.0001,g:'Forex'},
-{n:'AUD/USD',b:0.6550,d:5,v:0.0001,g:'Forex'},
-{n:'USD/CAD',b:1.3600,d:5,v:0.0001,g:'Forex'},
-{n:'AUD/CAD',b:0.8146,d:5,v:0.0001,g:'Forex'},
-{n:'EUR/GBP',b:0.8580,d:5,v:0.0001,g:'Forex'},
-{n:'EUR/JPY',b:163.00,d:3,v:0.0001,g:'Forex'},
-{n:'GBP/JPY',b:190.00,d:3,v:0.0001,g:'Forex'},
-{n:'USD/CHF',b:0.8800,d:5,v:0.0001,g:'Forex'},
-{n:'NZD/USD',b:0.6100,d:5,v:0.0001,g:'Forex'},
-{n:'AUD/JPY',b:98.40,d:3,v:0.0001,g:'Forex'},
-{n:'EUR/AUD',b:1.6550,d:5,v:0.0001,g:'Forex'},
-{n:'EUR/CAD',b:1.4750,d:5,v:0.0001,g:'Forex'},
-{n:'GBP/AUD',b:1.9300,d:5,v:0.0001,g:'Forex'},
-{n:'CAD/JPY',b:110.50,d:3,v:0.0001,g:'Forex'},
-{n:'BTC/USD',b:90000,d:2,v:0.0004,g:'Crypto'},
-{n:'ETH/USD',b:3300,d:2,v:0.0004,g:'Crypto'},
-{n:'LTC/USD',b:95,d:2,v:0.0004,g:'Crypto'},
-{n:'XRP/USD',b:2.2,d:4,v:0.0004,g:'Crypto'},
-{n:'SOL/USD',b:190,d:2,v:0.0004,g:'Crypto'},
-{n:'BNB/USD',b:650,d:2,v:0.0004,g:'Crypto'},
-{n:'ADA/USD',b:0.9,d:4,v:0.0004,g:'Crypto'},
-{n:'DOGE/USD',b:0.32,d:5,v:0.0004,g:'Crypto'},
-{n:'TRX/USD',b:0.25,d:5,v:0.0004,g:'Crypto'},
-{n:'LINK/USD',b:22,d:3,v:0.0004,g:'Crypto'},
-{n:'BCH/USD',b:480,d:2,v:0.0004,g:'Crypto'},
-{n:'XLM/USD',b:0.4,d:5,v:0.0004,g:'Crypto'},
-{n:'Volatility 10 Index',b:6500,d:3,v:0.0003,g:'Indices synthétiques'},
-{n:'Volatility 25 Index',b:2200,d:3,v:0.0004,g:'Indices synthétiques'},
-{n:'Volatility 50 Index',b:270,d:4,v:0.0005,g:'Indices synthétiques'},
-{n:'Volatility 75 Index',b:600000,d:2,v:0.0006,g:'Indices synthétiques'},
-{n:'Volatility 100 Index',b:800,d:2,v:0.0007,g:'Indices synthétiques'},
-{n:'Boom 500 Index',b:5800,d:3,v:0.0004,g:'Indices synthétiques'},
-{n:'Crash 500 Index',b:5600,d:3,v:0.0004,g:'Indices synthétiques'},
-{n:'Boom 1000 Index',b:9500,d:3,v:0.0004,g:'Indices synthétiques'},
-{n:'Crash 1000 Index',b:9200,d:3,v:0.0004,g:'Indices synthétiques'}
+{n:'EUR/USD',sym:'frxEURUSD',b:1,d:5,v:0.0001,g:'Forex'},
+{n:'GBP/USD',sym:'frxGBPUSD',b:1,d:5,v:0.0001,g:'Forex'},
+{n:'USD/JPY',sym:'frxUSDJPY',b:1,d:3,v:0.0001,g:'Forex'},
+{n:'AUD/USD',sym:'frxAUDUSD',b:1,d:5,v:0.0001,g:'Forex'},
+{n:'USD/CAD',sym:'frxUSDCAD',b:1,d:5,v:0.0001,g:'Forex'},
+{n:'AUD/CAD',sym:'frxAUDCAD',b:1,d:5,v:0.0001,g:'Forex'},
+{n:'EUR/GBP',sym:'frxEURGBP',b:1,d:5,v:0.0001,g:'Forex'},
+{n:'EUR/JPY',sym:'frxEURJPY',b:1,d:3,v:0.0001,g:'Forex'},
+{n:'GBP/JPY',sym:'frxGBPJPY',b:1,d:3,v:0.0001,g:'Forex'},
+{n:'USD/CHF',sym:'frxUSDCHF',b:1,d:5,v:0.0001,g:'Forex'},
+{n:'NZD/USD',sym:'frxNZDUSD',b:1,d:5,v:0.0001,g:'Forex'},
+{n:'AUD/JPY',sym:'frxAUDJPY',b:1,d:3,v:0.0001,g:'Forex'},
+{n:'EUR/AUD',sym:'frxEURAUD',b:1,d:5,v:0.0001,g:'Forex'},
+{n:'EUR/CAD',sym:'frxEURCAD',b:1,d:5,v:0.0001,g:'Forex'},
+{n:'GBP/AUD',sym:'frxGBPAUD',b:1,d:5,v:0.0001,g:'Forex'},
+{n:'BTC/USD',sym:'cryBTCUSD',b:1,d:2,v:0.0004,g:'Crypto'},
+{n:'ETH/USD',sym:'cryETHUSD',b:1,d:2,v:0.0004,g:'Crypto'},
+{n:'Volatility 10 Index',sym:'R_10',b:1,d:3,v:0.0003,g:'Indices synthétiques'},
+{n:'Volatility 25 Index',sym:'R_25',b:1,d:3,v:0.0004,g:'Indices synthétiques'},
+{n:'Volatility 50 Index',sym:'R_50',b:1,d:4,v:0.0005,g:'Indices synthétiques'},
+{n:'Volatility 75 Index',sym:'R_75',b:1,d:2,v:0.0006,g:'Indices synthétiques'},
+{n:'Volatility 100 Index',sym:'R_100',b:1,d:2,v:0.0007,g:'Indices synthétiques'}
 ];
 var FL={EUR:'🇪🇺',USD:'🇺🇸',GBP:'🇬🇧',JPY:'🇯🇵',AUD:'🇦🇺',CAD:'🇨🇦',CHF:'🇨🇭',NZD:'🇳🇿'};
-var COIN={BTC:['₿','#f7931a'],ETH:['Ξ','#627eea'],LTC:['Ł','#8c8c8c'],XRP:['✕','#3a4350'],SOL:['◎','#7b3fe4'],BNB:['◆','#d9a21b'],ADA:['₳','#0033ad'],DOGE:['Ð','#c2a633'],TRX:['▼','#ef0027'],LINK:['⬡','#2a5ada'],BCH:['Ƀ','#6aa83a'],XLM:['✦','#14a0c8']};
+var COIN={BTC:['₿','#f7931a'],ETH:['Ξ','#627eea']};
 var HIST=1800;
 var DUR=[5,10,15,30,60,120,300];
 var AUTO_MIN=0.01;
-var cur=5,S=[],tm,sec=8,bal=10000,hist=[],opens=[],scanning=false;
+var cur=0,S=[],tm,sec=8,bal=10000,hist=[],opens=[],scanning=false;
 var botOn=false,botNext=0;
+var IDX={};
+PAIRS.forEach(function(P,i){IDX[P.sym]=i;if(P.sym==='R_50')cur=i;});
 
 function one(code){
   if(FL[code])return '<span class="fl">'+FL[code]+'</span>';
@@ -163,8 +153,7 @@ function icons(P){
     var a=P.n.split('/');
     h=one(a[0])+one(a[1]);
   }else{
-    var e=P.n.indexOf('Boom')===0?'💥':(P.n.indexOf('Crash')===0?'📉':'📈');
-    h='<span class="fl">'+e+'</span>';
+    h='<span class="fl">📈</span>';
   }
   return '<span class="fls">'+h+'</span>';
 }
@@ -197,21 +186,57 @@ function soon(n){toast(n+' : bientôt disponible.',2500);}
 function closeSheet(){document.getElementById('sheet').style.display='none';}
 function showSheet(h){document.getElementById('sin').innerHTML=h;document.getElementById('sheet').style.display='block';}
 
+/* ===== PRIX RÉELS DERIV (connexion publique, sans compte ni jeton) ===== */
 function initAll(){
-  PAIRS.forEach(function(P,i){
-    var a=[],v=P.b;
-    for(var k=0;k<HIST;k++){v+=(Math.random()-0.5)*P.b*P.v;a.push(v);}
-    S[i]={h:a,pts:a.slice(-90),p:v};
-  });
+  PAIRS.forEach(function(P,i){S[i]={h:[],pts:[],p:0,t:0};});
 }
-function stepAll(){
-  S.forEach(function(s,i){
-    var P=PAIRS[i];
-    s.p+=(Math.random()-0.5)*P.b*P.v;
-    s.pts.push(s.p);s.pts.shift();
-    s.h.push(s.p);s.h.shift();
-  });
+/* prix reçu il y a moins de 20 secondes = marché ouvert */
+function fresh(i){var s=S[i];return !!s&&s.pts.length>1&&(Date.now()-s.t)<20000;}
+/* assez d'historique pour l'analyse */
+function ready(i){return fresh(i)&&S[i].h.length>=300;}
+
+var ws=null,rt=null,nLive=0;
+function wsend(o){if(ws&&ws.readyState===1)ws.send(JSON.stringify(o));}
+function connectDeriv(){
+  try{ws=new WebSocket('wss://api.derivws.com/trading/v1/options/ws/public');}catch(e){rt=setTimeout(connectDeriv,4000);return;}
+  ws.onopen=function(){
+    PAIRS.forEach(function(P,i){
+      setTimeout(function(){
+        wsend({ticks_history:P.sym,adjust_start_time:1,count:HIST,end:'latest',start:1,style:'ticks'});
+        wsend({ticks:P.sym,subscribe:1});
+      },i*150);
+    });
+  };
+  ws.onmessage=function(e){
+    var d;try{d=JSON.parse(e.data);}catch(x){return;}
+    if(d.history&&d.echo_req){
+      var i=IDX[d.echo_req.ticks_history];
+      if(i!==undefined&&d.history.prices&&d.history.prices.length){
+        var a=d.history.prices.map(Number);
+        S[i].h=a.slice(-HIST);S[i].pts=a.slice(-90);S[i].p=a[a.length-1];
+      }
+    }else if(d.tick){
+      var j=IDX[d.tick.symbol];
+      if(j!==undefined){
+        var s=S[j],q=Number(d.tick.quote);
+        s.p=q;s.t=Date.now();
+        s.h.push(q);if(s.h.length>HIST)s.h.shift();
+        s.pts.push(q);if(s.pts.length>90)s.pts.shift();
+        if(d.tick.pip_size)PAIRS[j].d=d.tick.pip_size;
+      }
+    }
+  };
+  ws.onclose=function(){clearTimeout(rt);rt=setTimeout(connectDeriv,3000);};
+  ws.onerror=function(){try{ws.close();}catch(x){}};
 }
+function updateBanner(){
+  nLive=0;PAIRS.forEach(function(P,i){if(fresh(i))nLive++;});
+  var t;
+  if(!nLive)t='Connexion aux prix réels Deriv…';
+  else t='Prix réels Deriv ('+nLive+' marchés en direct) · argent virtuel · aucun gain garanti';
+  document.getElementById('bn').textContent=t;
+}
+
 function showPair(){
   var P=PAIRS[cur];
   document.getElementById('pname').innerHTML=icons(P)+'<span>'+shortN(P.n)+'</span>';
@@ -238,7 +263,7 @@ function filt(){
   PAIRS.forEach(function(P,i){
     if(P.n.toLowerCase().indexOf(q)<0)return;
     if(P.g!==g){g=P.g;h+='<h4>'+g+'</h4>';}
-    h+='<button class="it" onclick="setPair('+i+')">'+icons(P)+'<span>'+P.n+(i===cur?'  ✓':'')+'</span></button>';
+    h+='<button class="it" onclick="setPair('+i+')">'+icons(P)+'<span>'+P.n+(i===cur?'  ✓':'')+(fresh(i)?'':'  · fermé')+'</span></button>';
   });
   document.getElementById('list').innerHTML=h||'<p>Aucune paire trouvée.</p>';
 }
@@ -273,6 +298,7 @@ function resetDemo(){
 function placeTrade(dir,quiet){
   var a=parseFloat(document.getElementById('amt').value.replace(',','.'));
   if(isNaN(a)||a<1){toast('Entrez un montant d\'au moins 1.',2500);return;}
+  if(!fresh(cur)){toast('Marché fermé ou sans prix en direct.\nChoisissez un autre marché.',3000,'l');return;}
   if(a>bal){toast('Solde insuffisant sur le compte démo.',2500);return;}
   var now=Date.now();
   bal-=a;
@@ -290,7 +316,7 @@ function renderOpen(){
   document.getElementById('tr').innerHTML=h;
 }
 
-/* Gain ou perte actuel d'un trade en cours */
+/* Gain ou perte actuel d'un trade en cours (estimation du simulateur) */
 function curPnl(t){
   var P=PAIRS[t.idx],px=S[t.idx].p;
   var move=(px-t.entry)/t.entry*(t.dir==='ACHAT'?1:-1);
@@ -343,7 +369,7 @@ function settle(){
   }
 }
 
-/* ARRÊT MANUEL : en gain = +30% de la mise, en perte = -30% de la mise */
+/* ARRÊT MANUEL (règle du simulateur) : en gain = +30% de la mise, en perte = -30% de la mise */
 function stopTrades(){
   if(!opens.length){toast('Aucun trade en cours à arrêter.',2500);return;}
   var tot=0,n=opens.length,stamp=new Date().toLocaleTimeString('fr-FR');
@@ -383,10 +409,12 @@ function openHist(){
   showSheet(h);
 }
 
-/* ===== ANALYSE INTELLIGENTE ===== */
+/* ===== ANALYSE (indicative seulement : elle ne garantit aucun gain) ===== */
 
 function tstat(a,n){
   var L=a.length,r=[],k,m=0;
+  n=Math.min(n,L-2);
+  if(n<3)return 0;
   for(k=L-n;k<L;k++){var x=(a[k]-a[k-1])/a[k-1];r.push(x);m+=x;}
   m/=n;
   var v=0;for(k=0;k<n;k++)v+=(r[k]-m)*(r[k]-m);
@@ -412,6 +440,7 @@ function hitRate(a,d){
 }
 
 function analysePair(i){
+  if(!ready(i))return {i:i,dir:'ACHAT',score:-9999,ag:0,rsi:50,d:5,hit:0,w:1e9,good:false};
   var a=S[i].h;
   var T=[tstat(a,20),tstat(a,60),tstat(a,180),tstat(a,600),tstat(a,1700)];
   var W=[0.35,0.25,0.20,0.12,0.08];
@@ -442,7 +471,7 @@ function pickBest(){
   return best;
 }
 
-/* Pour la marge neutre : la paire la plus calme (moins de tendance = couverture plus stable) */
+/* Marge neutre : la paire la plus calme parmi les marchés ouverts */
 function pickNeutral(){
   var best=null;
   PAIRS.forEach(function(P,i){
@@ -455,8 +484,12 @@ function pickNeutral(){
 
 function runScan(){
   if(scanning)return;
-  scanning=true;
   var best=pickBest();
+  if(!best||best.score<-9000){
+    toast('Aucun marché en direct pour le moment.\nPatientez quelques secondes ou réessayez.',3500,'');
+    return;
+  }
+  scanning=true;
   var pl=document.getElementById('plane'),bm=document.getElementById('beam'),m=document.getElementById('msg');
   pl.classList.remove('go');bm.classList.remove('go');
   void pl.offsetWidth;
@@ -465,7 +498,7 @@ function runScan(){
     var P=PAIRS[Math.floor(Math.random()*PAIRS.length)];
     clearTimeout(tm);
     m.className='';
-    m.textContent='🔍 Analyse de '+PAIRS.length+' marchés…\n'+P.n;
+    m.textContent='🔍 Analyse de '+nLive+' marchés ouverts…\n'+P.n;
     m.style.display='block';
   },90);
   setTimeout(function(){
@@ -478,16 +511,13 @@ function runScan(){
     }else{
       sec=best.d;
       document.getElementById('tval').textContent=fmt(sec);
-      var conf=Math.min(90,Math.round(50+(best.hit-0.5)*100+best.ag*10));
-      toast('🎯 Meilleure opportunité\n'+P.n+' → '+best.dir+'\nDurée choisie : '+lab(best.d)+'\nConfiance indicative : '+conf+'%',8000,best.dir==='ACHAT'?'w':'l');
+      toast('🎯 Opportunité repérée\n'+P.n+' → '+best.dir+'\nDurée choisie : '+lab(best.d)+'\nIndicatif seulement, aucun gain garanti',8000,best.dir==='ACHAT'?'w':'l');
     }
     scanning=false;
   },3200);
 }
 
-/* ===== BOT AUTOMATIQUE : MARGE NEUTRE (bouton rond AI) =====
-   Le bot ouvre ACHAT + VENTE en même temps, sur la même paire, avec la même mise.
-   Une jambe gagne, l'autre perd. L'arrêt automatique sécurise la jambe gagnante. */
+/* ===== BOT AUTOMATIQUE : MARGE NEUTRE (bouton rond AI) ===== */
 
 function updateBot(){
   var b=document.getElementById('aibot'),s=document.getElementById('aist');
@@ -519,6 +549,7 @@ function autoBot(){
     return;
   }
   var best=pickNeutral();
+  if(!best||best.w>=1e9){st.textContent='Aucun marché ouvert';botNext=Date.now()+5000;return;}
   cur=best.i;showPair();draw();
   sec=best.d;
   document.getElementById('tval').textContent=fmt(sec);
@@ -556,14 +587,21 @@ function autoBot(){
 })();
 
 function draw(){
-  var P=PAIRS[cur],pts=S[cur].pts,c=document.getElementById('c'),x=c.getContext('2d'),W=c.width,H=c.height,PW=W-150;
+  var P=PAIRS[cur],s=S[cur],c=document.getElementById('c'),x=c.getContext('2d'),W=c.width,H=c.height,PW=W-150;
   var g=x.createLinearGradient(0,0,0,H);
   g.addColorStop(0,'#0b2a5e');g.addColorStop(1,'#071a40');
   x.fillStyle=g;x.fillRect(0,0,W,H);
   x.strokeStyle='rgba(120,170,255,0.15)';x.lineWidth=1;
   for(var i=1;i<6;i++){x.beginPath();x.moveTo(0,i*H/6);x.lineTo(PW,i*H/6);x.stroke();}
   for(var j=1;j<8;j++){x.beginPath();x.moveTo(j*PW/8,0);x.lineTo(j*PW/8,H);x.stroke();}
-  var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),r=(mx-mn)||P.b*0.000001;
+  if(!s||s.pts.length<2){
+    x.fillStyle='#9cc2ff';x.font='bold 30px Arial';x.textAlign='center';
+    x.fillText('En attente des prix réels…',PW/2,H/2);
+    x.textAlign='left';
+    return;
+  }
+  var pts=s.pts;
+  var mn=Math.min.apply(null,pts),mx=Math.max.apply(null,pts),r=(mx-mn)||Math.abs(pts[pts.length-1])*0.000001||0.000001;
   function Y(v){return H-40-(v-mn)/r*(H-100);}
   function X(k){return k*PW/(pts.length-1);}
   x.beginPath();
@@ -586,18 +624,23 @@ function draw(){
   x.fillStyle='#2f6bff';x.fillRect(PW+6,Y(last)-24,144,46);
   x.fillStyle='#fff';x.font='bold 24px Arial';x.fillText(last.toFixed(P.d),PW+10,Y(last)+8);
   x.beginPath();x.arc(PW,Y(last),9,0,6.3);x.fillStyle='#2f9bff';x.fill();
+  if(!fresh(cur)){
+    x.fillStyle='#ffd24d';x.font='bold 26px Arial';
+    x.fillText('Marché fermé · prix figés',16,36);
+  }
 }
 
 setInterval(function(){
-  stepAll();
   autoStop();
   settle();
   autoBot();
   renderOpen();
+  updateBanner();
   draw();
 },1000);
 
 load();initAll();showPair();updateBal();draw();calc();
+connectDeriv();
 </script>
 </body>
 </html>
