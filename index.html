@@ -139,6 +139,8 @@ var PAIRS=[
 ];
 var FL={EUR:'🇪🇺',USD:'🇺🇸',GBP:'🇬🇧',JPY:'🇯🇵',AUD:'🇦🇺',CAD:'🇨🇦',CHF:'🇨🇭',NZD:'🇳🇿'};
 var COIN={BTC:['₿','#f7931a'],ETH:['Ξ','#627eea'],LTC:['Ł','#8c8c8c'],XRP:['✕','#3a4350'],SOL:['◎','#7b3fe4'],BNB:['◆','#d9a21b'],ADA:['₳','#0033ad'],DOGE:['Ð','#c2a633'],TRX:['▼','#ef0027'],LINK:['⬡','#2a5ada'],BCH:['Ƀ','#6aa83a'],XLM:['✦','#14a0c8']};
+var HIST=1800;
+var DUR=[5,10,15,30,60,120,300];
 var cur=5,S=[],tm,sec=8,bal=10000,hist=[],opens=[],scanning=false;
 
 function one(code){
@@ -189,8 +191,8 @@ function showSheet(h){document.getElementById('sin').innerHTML=h;document.getEle
 function initAll(){
   PAIRS.forEach(function(P,i){
     var a=[],v=P.b;
-    for(var k=0;k<90;k++){v+=(Math.random()-0.5)*P.b*P.v;a.push(v);}
-    S[i]={pts:a,p:v};
+    for(var k=0;k<HIST;k++){v+=(Math.random()-0.5)*P.b*P.v;a.push(v);}
+    S[i]={h:a,pts:a.slice(-90),p:v};
   });
 }
 function stepAll(){
@@ -198,6 +200,7 @@ function stepAll(){
     var P=PAIRS[i];
     s.p+=(Math.random()-0.5)*P.b*P.v;
     s.pts.push(s.p);s.pts.shift();
+    s.h.push(s.p);s.h.shift();
   });
 }
 function showPair(){
@@ -339,20 +342,62 @@ function openHist(){
   showSheet(h);
 }
 
+/* ===== ANALYSE INTELLIGENTE ===== */
+
+/* Tendance sur les n derniers points (plus le chiffre est grand, plus la tendance est nette) */
+function tstat(a,n){
+  var L=a.length,r=[],k,m=0;
+  for(k=L-n;k<L;k++){var x=(a[k]-a[k-1])/a[k-1];r.push(x);m+=x;}
+  m/=n;
+  var v=0;for(k=0;k<n;k++)v+=(r[k]-m)*(r[k]-m);
+  var sd=Math.sqrt(v/(n-1))||1e-12;
+  return m/(sd/Math.sqrt(n));
+}
+
+/* RSI : dit si le prix est déjà trop monté (surachat) ou trop descendu (survente) */
+function rsiOf(a,n){
+  var L=a.length,g=0,lo=0,k;
+  for(k=L-n;k<L;k++){var d=a[k]-a[k-1];if(d>0)g+=d;else lo-=d;}
+  return lo===0?100:100-100/(1+g/lo);
+}
+
+/* Test dans le passé : sur cette paire, quand la tendance montait/descendait,
+   est-ce que le prix a continué dans le même sens après d secondes ? (0.50 = hasard) */
+function hitRate(a,d){
+  var m=Math.max(10,Math.min(d*2,120)),L=a.length,hit=0,tot=0,k;
+  for(k=m;k<L-d;k++){
+    var s=a[k]-a[k-m],f=a[k+d]-a[k];
+    if(s===0||f===0)continue;
+    tot++;
+    if((s>0)===(f>0))hit++;
+  }
+  return tot?hit/tot:0.5;
+}
+
 function analysePair(i){
-  var a=S[i].pts,n=a.length,r=[],k;
-  for(k=n-20;k<n;k++){r.push((a[k]-a[k-1])/a[k-1]);}
-  var m=0;for(k=0;k<20;k++)m+=r[k];m/=20;
-  var v=0;for(k=0;k<20;k++)v+=(r[k]-m)*(r[k]-m);
-  var sd=Math.sqrt(v/19)||1e-12;
-  var t=m/(sd/Math.sqrt(20));
-  var g=0,lo=0;
-  for(k=n-14;k<n;k++){var d=a[k]-a[k-1];if(d>0)g+=d;else lo-=d;}
-  var rsi=lo===0?100:100-100/(1+g/lo);
-  var dir=t>=0?'ACHAT':'VENTE',st=Math.abs(t);
-  if(dir==='ACHAT'&&rsi>75)st*=0.6;
-  if(dir==='VENTE'&&rsi<25)st*=0.6;
-  return {i:i,dir:dir,st:st,rsi:rsi};
+  var a=S[i].h;
+  /* 1. Tendance sur plusieurs périodes : 20 s, 1 min, 3 min, 10 min, 30 min */
+  var T=[tstat(a,20),tstat(a,60),tstat(a,180),tstat(a,600),tstat(a,1700)];
+  var W=[0.35,0.25,0.20,0.12,0.08];
+  var w=0,k;
+  for(k=0;k<5;k++)w+=T[k]*W[k];
+  var dir=w>=0?'ACHAT':'VENTE';
+  /* 2. Accord : combien de périodes vont dans le même sens */
+  var ag=0;
+  for(k=0;k<5;k++){if((T[k]>=0)===(w>=0))ag++;}
+  ag/=5;
+  /* 3. Prix déjà trop monté ou trop descendu ? */
+  var rsi=rsiOf(a,14);
+  var extreme=(dir==='ACHAT'&&rsi>78)||(dir==='VENTE'&&rsi<22);
+  /* 4. Meilleure durée : celle où la tendance de cette paire a le mieux marché dans le passé */
+  var bd=DUR[0],bh=0;
+  DUR.forEach(function(d){
+    var h=hitRate(a,d);
+    if(h>bh){bh=h;bd=d;}
+  });
+  var score=(bh-0.5)*100+ag*10+Math.min(Math.abs(w),4)*2-(extreme?8:0);
+  var good=(bh>=0.54&&ag>=0.8&&!extreme);
+  return {i:i,dir:dir,score:score,ag:ag,rsi:rsi,d:bd,hit:bh,w:w,good:good};
 }
 
 function runScan(){
@@ -361,7 +406,7 @@ function runScan(){
   var best=null;
   PAIRS.forEach(function(P,i){
     var r=analysePair(i);
-    if(!best||r.st>best.st)best=r;
+    if(!best||r.score>best.score)best=r;
   });
   var pl=document.getElementById('plane'),bm=document.getElementById('beam'),m=document.getElementById('msg');
   pl.classList.remove('go');bm.classList.remove('go');
@@ -371,19 +416,21 @@ function runScan(){
     var P=PAIRS[Math.floor(Math.random()*PAIRS.length)];
     clearTimeout(tm);
     m.className='';
-    m.textContent='🔍 Analyse de '+PAIRS.length+' paires…\n'+P.n;
+    m.textContent='🔍 Analyse de '+PAIRS.length+' marchés…\n'+P.n;
     m.style.display='block';
   },90);
   setTimeout(function(){
     clearInterval(iv);
     pl.classList.remove('go');bm.classList.remove('go');
     cur=best.i;showPair();draw();
-    var conf=Math.min(90,Math.round(50+best.st*12));
     var P=PAIRS[best.i];
-    if(best.st<0.8){
-      toast('⏳ Aucune opportunité claire\nMeilleure paire : '+P.n+'\nSignal : ATTENDRE',5000,'');
+    if(!best.good){
+      toast('⏳ Aucune bonne opportunité\nMeilleure paire : '+P.n+'\nSignal : ATTENDRE\nRelancez le scan dans un moment',6000,'');
     }else{
-      toast('🎯 Meilleure opportunité\n'+P.n+' → '+best.dir+'\nConfiance indicative : '+conf+'%',5000,best.dir==='ACHAT'?'w':'l');
+      sec=best.d;
+      document.getElementById('tval').textContent=fmt(sec);
+      var conf=Math.min(90,Math.round(50+(best.hit-0.5)*100+best.ag*10));
+      toast('🎯 Meilleure opportunité\n'+P.n+' → '+best.dir+'\nDurée choisie : '+lab(best.d)+'\nConfiance indicative : '+conf+'%',8000,best.dir==='ACHAT'?'w':'l');
     }
     scanning=false;
   },3200);
