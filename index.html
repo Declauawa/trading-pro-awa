@@ -36,9 +36,15 @@ body{background:#06142e;font-family:Arial,sans-serif}
 #tr{position:fixed;top:6px;left:50%;transform:translateX(-50%);width:94%;max-width:460px;z-index:6}
 .otr{background:#0a1d44;border:1px solid #27407a;border-radius:10px;padding:8px 10px;margin-bottom:4px;font-size:13px;color:#fff;font-weight:bold;opacity:.96}
 .otr.up{border-color:#2be06b}.otr.dn{border-color:#ff4040}
-#msg{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);background:rgba(10,29,68,.95);color:#ffd24d;border:2px solid #ffd24d;border-radius:14px;padding:14px 18px;font-size:17px;font-weight:bold;display:none;width:76%;text-align:center;z-index:12;pointer-events:none}
+#msg{position:absolute;left:50%;top:41%;transform:translate(-50%,-50%);background:rgba(10,29,68,.95);color:#ffd24d;border:2px solid #ffd24d;border-radius:14px;padding:14px 18px;font-size:17px;font-weight:bold;display:none;width:76%;text-align:center;z-index:12;pointer-events:none;white-space:pre-line}
 #msg.w{color:#2be06b;border-color:#2be06b}
 #msg.l{color:#ff5050;border-color:#ff4040}
+#plane{position:absolute;left:50%;top:88%;font-size:36px;display:none;z-index:11;transform:translateX(-50%) rotate(-45deg);pointer-events:none;filter:drop-shadow(0 0 8px #2be06b)}
+#plane.go{display:block;animation:fly 3.2s ease-in forwards}
+@keyframes fly{0%{top:88%;opacity:0}8%{opacity:1}85%{opacity:1}100%{top:21%;opacity:0}}
+#beam{position:absolute;left:1.5%;width:97%;height:4px;top:58%;display:none;z-index:11;background:linear-gradient(90deg,transparent,#2be06b,transparent);box-shadow:0 0 18px 6px rgba(43,224,107,.55);pointer-events:none}
+#beam.go{display:block;animation:sweep 3.2s ease-in-out forwards}
+@keyframes sweep{0%{top:58%;opacity:0}10%{opacity:1}90%{opacity:1}100%{top:26.4%;opacity:0}}
 #err{display:none;color:#ffd24d;padding:20px;text-align:center}
 #sheet{position:fixed;left:0;top:0;right:0;bottom:0;background:rgba(0,0,0,.65);display:none;z-index:10}
 #sin{position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;max-height:80%;overflow:auto;background:#0a1d44;border-radius:16px 16px 0 0;padding:14px;color:#fff}
@@ -55,7 +61,6 @@ body{background:#06142e;font-family:Arial,sans-serif}
 .acc.on{border-color:#2be06b}
 .acc small{color:#9cc2ff}
 .amt2{font-weight:bold;font-size:17px}
-.sig{font-size:26px;font-weight:bold;text-align:center;margin:8px 0}
 .row2{display:flex;justify-content:space-between;font-size:14px;padding:8px 0;border-bottom:1px solid #1b3366}
 .w{color:#2be06b}.l{color:#ff4040}
 </style>
@@ -78,14 +83,16 @@ body{background:#06142e;font-family:Arial,sans-serif}
   <div class="ov pv" id="probox">Profit<b id="pro">+$70</b></div>
 
   <button class="z" id="achat" onclick="placeTrade('ACHAT')"></button>
-  <button class="z" id="ai" onclick="openAI()"></button>
+  <button class="z" id="ai" onclick="runScan()"></button>
   <button class="z" id="vente" onclick="placeTrade('VENTE')"></button>
   <button class="z" id="stop" onclick="stopGo()"></button>
   <button class="z nav" style="left:0" onclick="openHist()"></button>
-  <button class="z nav" style="left:25%" onclick="openAI()"></button>
+  <button class="z nav" style="left:25%" onclick="runScan()"></button>
   <button class="z nav" style="left:50%" onclick="soon('Trading Social')"></button>
   <button class="z nav" style="left:75%" onclick="soon('Plus')"></button>
 
+  <div id="beam"></div>
+  <div id="plane">✈️</div>
   <div id="msg"></div>
 </div>
 <div id="sheet" onclick="if(event.target===this)closeSheet()"><div id="sin"></div></div>
@@ -132,7 +139,7 @@ var PAIRS=[
 ];
 var FL={EUR:'🇪🇺',USD:'🇺🇸',GBP:'🇬🇧',JPY:'🇯🇵',AUD:'🇦🇺',CAD:'🇨🇦',CHF:'🇨🇭',NZD:'🇳🇿'};
 var COIN={BTC:['₿','#f7931a'],ETH:['Ξ','#627eea'],LTC:['Ł','#8c8c8c'],XRP:['✕','#3a4350'],SOL:['◎','#7b3fe4'],BNB:['◆','#d9a21b'],ADA:['₳','#0033ad'],DOGE:['Ð','#c2a633'],TRX:['▼','#ef0027'],LINK:['⬡','#2a5ada'],BCH:['Ƀ','#6aa83a'],XLM:['✦','#14a0c8']};
-var cur=5,S=[],run=true,tm,sec=8,bal=10000,hist=[],opens=[];
+var cur=5,S=[],run=true,tm,sec=8,bal=10000,hist=[],opens=[],scanning=false;
 
 function one(code){
   if(FL[code])return '<span class="fl">'+FL[code]+'</span>';
@@ -260,7 +267,6 @@ function placeTrade(dir){
   opens.push({dir:dir,idx:cur,pair:PAIRS[cur].n,amt:a,entry:S[cur].p,end:now+sec*1000});
   updateBal();renderOpen();
   toast((dir==='ACHAT'?'↗ ACHAT':'↘ VENTE')+' placé\n$'+fm(a)+' sur '+PAIRS[cur].n+'\npour '+lab(sec),2000);
-  document.getElementById('msg').style.whiteSpace='pre-line';
 }
 
 function renderOpen(){
@@ -291,7 +297,6 @@ function settle(){
   if(changed){
     updateBal();save();
     toast(msg,5000,cls);
-    document.getElementById('msg').style.whiteSpace='pre-line';
   }
 }
 
@@ -307,25 +312,54 @@ function openHist(){
   showSheet(h);
 }
 
-function openAI(){
-  var a=S[cur].pts,n=a.length;
-  function sma(k){var s=0;for(var i=n-k;i<n;i++)s+=a[i];return s/k;}
-  var f=sma(5),sl=sma(20),g=0,lo=0;
-  for(var i=n-14;i<n;i++){var d=a[i]-a[i-1];if(d>0)g+=d;else lo-=d;}
+function analysePair(i){
+  var a=S[i].pts,n=a.length,r=[],k;
+  for(k=n-20;k<n;k++){r.push((a[k]-a[k-1])/a[k-1]);}
+  var m=0;for(k=0;k<20;k++)m+=r[k];m/=20;
+  var v=0;for(k=0;k<20;k++)v+=(r[k]-m)*(r[k]-m);
+  var sd=Math.sqrt(v/19)||1e-12;
+  var t=m/(sd/Math.sqrt(20));
+  var g=0,lo=0;
+  for(k=n-14;k<n;k++){var d=a[k]-a[k-1];if(d>0)g+=d;else lo-=d;}
   var rsi=lo===0?100:100-100/(1+g/lo);
-  var score=(f>sl?1:-1)+((a[n-1]-a[n-6])>0?1:-1);
-  if(rsi<30)score+=1;else if(rsi>70)score-=1;
-  var sig=score>=2?'ACHAT':(score<=-2?'VENTE':'ATTENDRE');
-  var force=Math.min(90,50+Math.abs(score)*13);
-  var h='<h3>AI SCAN · '+PAIRS[cur].n+'</h3>';
-  h+='<div class="sig '+(sig==='ACHAT'?'w':(sig==='VENTE'?'l':''))+'">'+(sig==='ACHAT'?'↗ ':(sig==='VENTE'?'↘ ':'⏳ '))+sig+'</div>';
-  h+='<div class="row2"><span>Tendance courte</span><b>'+(f>sl?'Haussière':'Baissière')+'</b></div>';
-  h+='<div class="row2"><span>RSI (14)</span><b>'+rsi.toFixed(0)+'</b></div>';
-  h+='<div class="row2"><span>Confiance indicative</span><b>'+(sig==='ATTENDRE'?'—':force+'%')+'</b></div>';
-  h+='<p style="margin-top:10px">Ce signal est seulement indicatif. Aucun outil ne prédit le prix à coup sûr, et ici les prix sont simulés.</p>';
-  if(sig!=='ATTENDRE')h+='<button class="ok" onclick="closeSheet();placeTrade(\''+sig+'\')">Placer '+sig+'</button>';
-  h+='<button class="cl" onclick="closeSheet()">Fermer</button>';
-  showSheet(h);
+  var dir=t>=0?'ACHAT':'VENTE',st=Math.abs(t);
+  if(dir==='ACHAT'&&rsi>75)st*=0.6;
+  if(dir==='VENTE'&&rsi<25)st*=0.6;
+  return {i:i,dir:dir,st:st,rsi:rsi};
+}
+
+function runScan(){
+  if(scanning)return;
+  scanning=true;
+  var best=null;
+  PAIRS.forEach(function(P,i){
+    var r=analysePair(i);
+    if(!best||r.st>best.st)best=r;
+  });
+  var pl=document.getElementById('plane'),bm=document.getElementById('beam'),m=document.getElementById('msg');
+  pl.classList.remove('go');bm.classList.remove('go');
+  void pl.offsetWidth;
+  pl.classList.add('go');bm.classList.add('go');
+  var iv=setInterval(function(){
+    var P=PAIRS[Math.floor(Math.random()*PAIRS.length)];
+    clearTimeout(tm);
+    m.className='';
+    m.textContent='🔍 Analyse de '+PAIRS.length+' paires…\n'+P.n;
+    m.style.display='block';
+  },90);
+  setTimeout(function(){
+    clearInterval(iv);
+    pl.classList.remove('go');bm.classList.remove('go');
+    cur=best.i;showPair();draw();
+    var conf=Math.min(90,Math.round(50+best.st*12));
+    var P=PAIRS[best.i];
+    if(best.st<0.8){
+      toast('⏳ Aucune opportunité claire\nMeilleure paire : '+P.n+'\nSignal : ATTENDRE',5000,'');
+    }else{
+      toast('🎯 Meilleure opportunité\n'+P.n+' → '+best.dir+'\nConfiance indicative : '+conf+'%',5000,best.dir==='ACHAT'?'w':'l');
+    }
+    scanning=false;
+  },3200);
 }
 
 function stopGo(){run=!run;toast(run?'Graphique relancé.':'Graphique arrêté (les trades continuent).',2500);}
