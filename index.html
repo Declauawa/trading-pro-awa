@@ -17,6 +17,7 @@ body{background:#06142e;font-family:Arial,sans-serif}
 #stop{left:11.9%;top:84%;width:76.3%;height:4.4%}
 .nav{top:90%;width:25%;height:10%}
 #wal{left:85%;top:5.3%;width:12.6%;height:6.6%}
+#prof{left:2%;top:5%;width:14%;height:7.4%}
 .ov{position:absolute;background:#0b1f4a;color:#fff;font-weight:bold;display:flex;align-items:center}
 #balbox{left:46.1%;top:7.3%;width:32.1%;height:6.3%;background:#0b1d45;border:1px solid #2b427a;border-radius:14px;flex-direction:column;justify-content:center;text-align:center;cursor:pointer}
 #balbox small{color:#7fb2ff;font-size:2.8cqw}
@@ -81,6 +82,7 @@ body{background:#06142e;font-family:Arial,sans-serif}
 
   <div class="ov" id="balbox" onclick="openWallet()"><small>Compte démo ▾</small><span id="balv">10,000.00</span></div>
   <button class="z" id="wal" onclick="openWallet()"></button>
+  <button class="z" id="prof" onclick="openDeriv()"></button>
   <div class="ov" id="pairbox" onclick="openPairs()"><span id="pname"></span><span>▾</span></div>
   <div class="ov" id="tbox" onclick="openTime()"><span id="tval">00:00:08</span></div>
   <button class="z" id="tclock" onclick="openTime()"></button>
@@ -139,6 +141,7 @@ var DUR=[5,10,15,30,60,120,300];
 var AUTO_MIN=0.01;
 var cur=0,S=[],tm,sec=8,bal=10000,hist=[],opens=[],scanning=false;
 var botOn=false,botNext=0;
+var DER={on:false,type:'demo',acc:'',bal:null,cur:'USD',ws:null,msg:'',cls:'',busy:false};
 var IDX={};
 PAIRS.forEach(function(P,i){IDX[P.sym]=i;if(P.sym==='R_50')cur=i;});
 
@@ -234,6 +237,7 @@ function updateBanner(){
   var t;
   if(!nLive)t='Connexion aux prix réels Deriv…';
   else t='Prix réels Deriv ('+nLive+' marchés en direct) · argent virtuel · aucun gain garanti';
+  if(DER.on)t+=' · Compte Deriv '+(DER.type==='demo'?'démo':'RÉEL')+' connecté (trades pas encore branchés)';
   document.getElementById('bn').textContent=t;
 }
 
@@ -285,9 +289,9 @@ function customTime(){
 
 function openWallet(){
   showSheet('<h3>Portefeuille</h3>'+
-  '<div class="acc on"><div><b>Compte démo</b><br><small>Argent virtuel · actif</small></div><div class="amt2">'+fm(bal)+' USD</div></div>'+
-  '<div class="acc"><div><b>Compte réel</b><br><small>Deriv non connecté</small></div><div class="amt2">— USD</div></div>'+
-  '<button class="ok" onclick="closeSheet();soon(\'La connexion Deriv\')">Connecter Deriv</button>'+
+  '<div class="acc on"><div><b>Simulation du site</b><br><small>Argent virtuel · actif</small></div><div class="amt2">'+fm(bal)+' USD</div></div>'+
+  '<div class="acc"><div><b>Compte Deriv</b><br><small>'+(DER.on?('Connecté · '+(DER.type==='demo'?'démo ':'réel ')+DER.acc):'Non connecté')+'</small></div><div class="amt2">'+((DER.on&&DER.bal!==null)?fm(DER.bal)+' '+DER.cur:'— USD')+'</div></div>'+
+  '<button class="ok" onclick="openDeriv()">Connexion Deriv</button>'+
   '<button class="ok red" onclick="resetDemo()">Remettre le compte démo à 10 000 USD</button>'+
   '<button class="cl" onclick="closeSheet()">Fermer</button>');
 }
@@ -630,6 +634,104 @@ function draw(){
   }
 }
 
+/* ===== CONNEXION AU COMPTE DERIV (touche la photo de profil) =====
+   Cette étape lit seulement le compte et ouvre la session. Aucun trade n'est envoyé à Deriv. */
+var DAPI='https://api.derivws.com/trading/v1/options/accounts';
+function dget(k){try{return localStorage.getItem(k)||'';}catch(e){return '';}}
+function dset(k,v){try{localStorage.setItem(k,v);}catch(e){}}
+function ddel(k){try{localStorage.removeItem(k);}catch(e){}}
+function setDMsg(t,cls){
+  DER.msg=t;DER.cls=cls||'';
+  var el=document.getElementById('dMsg');
+  if(el){el.textContent=t;el.className=cls||'';}
+}
+function derivClose(){
+  var w=DER.ws;DER.ws=null;DER.on=false;
+  if(w){try{w.onclose=null;w.close();}catch(e){}}
+}
+function openDeriv(){
+  var sv=null;try{sv=JSON.parse(dget('tpa_deriv')||'null');}catch(e){}
+  var app=(sv&&sv.app)||'',tok=(sv&&sv.tok)||'',acc=(sv&&sv.acc)||'';
+  var h='<h3>Connexion Deriv</h3>'+
+  '<h4>App ID</h4><input id="dApp" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="'+app.replace(/"/g,'')+'">'+
+  '<h4>Token (PAT)</h4><input id="dTok" type="password" autocomplete="off" value="'+tok.replace(/"/g,'')+'">'+
+  '<h4>ID du compte (facultatif)</h4><input id="dAcc" type="text" autocomplete="off" autocapitalize="off" placeholder="Laisse vide pour choisir automatiquement" value="'+acc.replace(/"/g,'')+'">'+
+  '<div style="margin:6px 0 10px">'+
+  '<label style="display:inline-flex;align-items:center;margin-right:18px;font-size:16px"><input type="radio" name="dType" id="dDemo" checked style="width:auto;margin:0 6px 0 0">Compte démo</label>'+
+  '<label style="display:inline-flex;align-items:center;font-size:16px"><input type="radio" name="dType" id="dReal" style="width:auto;margin:0 6px 0 0">Compte réel</label></div>'+
+  '<p id="dMsg" class="'+(DER.cls||'')+'">'+(DER.msg||'')+'</p>'+
+  (DER.on?'<button class="ok red" onclick="derivDisc()">Déconnecter (retour simulation)</button>':'<button class="ok" onclick="derivConnect()">Se connecter</button>')+
+  '<p style="color:#d9a21b;font-size:13px">Compte démo : le token est mémorisé sur ce téléphone, donc la connexion se refait toute seule. Compte réel : jamais mémorisé, à saisir à chaque fois. Crée le token avec le droit « Trade » seulement, jamais « Paiement/Retrait ». Les trades Deriv ne sont pas encore branchés : le site reste en simulation.</p>'+
+  '<button class="cl" onclick="closeSheet()">Fermer</button>';
+  showSheet(h);
+}
+function derivConnect(){
+  if(DER.busy)return;
+  var app=document.getElementById('dApp').value.trim(),
+      tok=document.getElementById('dTok').value.trim(),
+      acc=document.getElementById('dAcc').value.trim(),
+      type=document.getElementById('dReal').checked?'real':'demo';
+  if(!app||!tok){setDMsg('Remplis l\'App ID et le token.','l');return;}
+  doDeriv(app,tok,acc,type,true);
+}
+function doDeriv(app,tok,acc,type,fromUser){
+  DER.busy=true;
+  setDMsg('Connexion en cours…','');
+  var hd={'Authorization':'Bearer '+tok,'Deriv-App-ID':app};
+  var hp={'Authorization':'Bearer '+tok,'Deriv-App-ID':app,'Content-Type':'application/json'};
+  var chosen=null;
+  derivClose();
+  fetch(DAPI,{headers:hd}).then(function(r){
+    if(r.status===401||r.status===403)throw new Error('AUTH');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(j){
+    var list=(j&&j.data)||[];
+    list.forEach(function(x){
+      if(!chosen&&x.account_type===type&&x.status!=='inactive'&&(!acc||x.account_id===acc))chosen=x;
+    });
+    if(!chosen)throw new Error('NOACC');
+    return fetch(DAPI+'/'+encodeURIComponent(chosen.account_id)+'/otp',{method:'POST',headers:hp});
+  }).then(function(r){
+    if(r.status===401||r.status===403)throw new Error('AUTH');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    return r.json();
+  }).then(function(j){
+    var url=j&&j.data&&j.data.url;
+    if(!url)throw new Error('NOURL');
+    return new Promise(function(res,rej){
+      var w,done=false;
+      try{w=new WebSocket(url);}catch(e){rej(new Error('WS'));return;}
+      w.onopen=function(){done=true;DER.ws=w;res();};
+      w.onerror=function(){if(!done)rej(new Error('WS'));};
+      w.onclose=function(){
+        if(DER.ws===w){DER.ws=null;DER.on=false;setDMsg('Session Deriv fermée. Reconnecte-toi.','l');}
+      };
+    });
+  }).then(function(){
+    DER.on=true;DER.type=type;DER.acc=chosen.account_id;DER.bal=(typeof chosen.balance==='number')?chosen.balance:null;DER.cur=chosen.currency||'USD';DER.busy=false;
+    if(type==='demo')dset('tpa_deriv',JSON.stringify({app:app,tok:tok,acc:chosen.account_id}));
+    setDMsg('Connecté au compte '+(type==='demo'?'démo':'RÉEL')+' '+chosen.account_id+(DER.bal!==null?' · solde '+fm(DER.bal)+' '+DER.cur:'')+'.','w');
+    if(fromUser&&document.getElementById('dMsg'))openDeriv();
+  }).catch(function(e){
+    DER.busy=false;DER.on=false;
+    var m=e&&e.message,t;
+    if(m==='AUTH')t='App ID ou token refusé par Deriv. Vérifie-les (droit « Trade » nécessaire).';
+    else if(m==='NOACC')t='Aucun compte '+(type==='demo'?'démo':'réel')+' actif trouvé'+(acc?' avec cet ID':'')+'.';
+    else if(m==='NOURL'||m==='WS')t='Deriv n\'a pas ouvert la session de trading. Réessaie.';
+    else if(m&&m.indexOf('HTTP')===0)t='Deriv a répondu avec une erreur ('+m+').';
+    else t='Impossible de joindre Deriv (réseau ou blocage du navigateur).';
+    setDMsg(t,'l');
+  });
+}
+function derivDisc(){
+  derivClose();
+  ddel('tpa_deriv');
+  DER.bal=null;DER.acc='';
+  setDMsg('Déconnecté. Retour à la simulation.','');
+  openDeriv();
+}
+
 setInterval(function(){
   autoStop();
   settle();
@@ -641,6 +743,10 @@ setInterval(function(){
 
 load();initAll();showPair();updateBal();draw();calc();
 connectDeriv();
+(function(){
+  var sv=null;try{sv=JSON.parse(dget('tpa_deriv')||'null');}catch(e){}
+  if(sv&&sv.app&&sv.tok)doDeriv(sv.app,sv.tok,sv.acc||'','demo',false);
+})();
 </script>
 </body>
 </html>
