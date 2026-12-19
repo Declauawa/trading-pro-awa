@@ -141,6 +141,8 @@ var FL={EUR:'🇪🇺',USD:'🇺🇸',GBP:'🇬🇧',JPY:'🇯🇵',AUD:'🇦�
 var COIN={BTC:['₿','#f7931a'],ETH:['Ξ','#627eea'],LTC:['Ł','#8c8c8c'],XRP:['✕','#3a4350'],SOL:['◎','#7b3fe4'],BNB:['◆','#d9a21b'],ADA:['₳','#0033ad'],DOGE:['Ð','#c2a633'],TRX:['▼','#ef0027'],LINK:['⬡','#2a5ada'],BCH:['Ƀ','#6aa83a'],XLM:['✦','#14a0c8']};
 var HIST=1800;
 var DUR=[5,10,15,30,60,120,300];
+var AUTO_MIN=1;
+var AUTO_DROP=0.15;
 var cur=5,S=[],tm,sec=8,bal=10000,hist=[],opens=[],scanning=false;
 
 function one(code){
@@ -267,7 +269,7 @@ function placeTrade(dir){
   if(a>bal){toast('Solde insuffisant sur le compte démo.',2500);return;}
   var now=Date.now();
   bal-=a;
-  opens.push({dir:dir,idx:cur,pair:PAIRS[cur].n,amt:a,entry:S[cur].p,end:now+sec*1000});
+  opens.push({dir:dir,idx:cur,pair:PAIRS[cur].n,amt:a,entry:S[cur].p,end:now+sec*1000,peak:0});
   updateBal();renderOpen();
   toast((dir==='ACHAT'?'↗ ACHAT':'↘ VENTE')+' placé\n$'+fm(a)+' sur '+PAIRS[cur].n+'\npour '+lab(sec),2000);
 }
@@ -279,6 +281,37 @@ function renderOpen(){
     h+='<div class="otr '+(t.dir==='ACHAT'?'up':'dn')+'">'+(t.dir==='ACHAT'?'↗ ACHAT':'↘ VENTE')+' · '+t.pair+' · $'+fm(t.amt)+' · '+fmt(s)+'</div>';
   });
   document.getElementById('tr').innerHTML=h;
+}
+
+/* Gain ou perte actuel d'un trade en cours */
+function curPnl(t){
+  var P=PAIRS[t.idx],px=S[t.idx].p;
+  var move=(px-t.entry)/t.entry*(t.dir==='ACHAT'?1:-1);
+  var f=move/(P.v*1.5);
+  if(f>1)f=1;
+  if(f<-1)f=-1;
+  return f>0?f*t.amt*0.7:f*t.amt;
+}
+
+/* ARRÊT AUTOMATIQUE : quand le gain a atteint $1 puis redescend de 15% depuis son sommet */
+function autoStop(){
+  var tot=0,n=0,stamp=new Date().toLocaleTimeString('fr-FR');
+  opens=opens.filter(function(t){
+    var p=curPnl(t);
+    if(p>=AUTO_MIN&&p>t.peak)t.peak=p;
+    if(t.peak>=AUTO_MIN&&p<=t.peak*(1-AUTO_DROP)){
+      bal+=t.amt+p;
+      tot+=p;n++;
+      hist.unshift({pair:t.pair,dir:t.dir,amt:t.amt,res:p>0.004?1:0,pnl:p,stopped:true,time:stamp});
+      return false;
+    }
+    return true;
+  });
+  if(n){
+    if(hist.length>50)hist.length=50;
+    updateBal();save();
+    toast('🛡 Arrêt automatique\nGain sécurisé : +$'+fm(tot),5000,'w');
+  }
 }
 
 function settle(){
@@ -471,6 +504,7 @@ function draw(){
 
 setInterval(function(){
   stepAll();
+  autoStop();
   settle();
   renderOpen();
   draw();
