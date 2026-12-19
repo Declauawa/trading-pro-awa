@@ -270,7 +270,7 @@ function resetDemo(){
   opens=[];bal=10000;hist=[];save();updateBal();renderOpen();closeSheet();toast('Compte démo remis à 10 000 USD.',2500);
 }
 
-function placeTrade(dir){
+function placeTrade(dir,quiet){
   var a=parseFloat(document.getElementById('amt').value.replace(',','.'));
   if(isNaN(a)||a<1){toast('Entrez un montant d\'au moins 1.',2500);return;}
   if(a>bal){toast('Solde insuffisant sur le compte démo.',2500);return;}
@@ -278,7 +278,7 @@ function placeTrade(dir){
   bal-=a;
   opens.push({dir:dir,idx:cur,pair:PAIRS[cur].n,amt:a,entry:S[cur].p,end:now+sec*1000,peak:0});
   updateBal();renderOpen();
-  toast((dir==='ACHAT'?'↗ ACHAT':'↘ VENTE')+' placé\n$'+fm(a)+' sur '+PAIRS[cur].n+'\npour '+lab(sec),2000);
+  if(!quiet)toast((dir==='ACHAT'?'↗ ACHAT':'↘ VENTE')+' placé\n$'+fm(a)+' sur '+PAIRS[cur].n+'\npour '+lab(sec),2000);
 }
 
 function renderOpen(){
@@ -300,9 +300,7 @@ function curPnl(t){
   return f>0?f*t.amt*0.7:f*t.amt;
 }
 
-/* ARRÊT AUTOMATIQUE : protège seulement un GAIN.
-   Si le trade a déjà été en gain et que le gain baisse mais reste positif, le trade s'arrête.
-   Si le gain tombe à zéro ou en perte, le bot ne s'arrête PAS : il continue jusqu'à la fin du temps. */
+/* ARRÊT AUTOMATIQUE : protège seulement un GAIN. */
 function autoStop(){
   var tot=0,n=0,stamp=new Date().toLocaleTimeString('fr-FR');
   opens=opens.filter(function(t){
@@ -386,7 +384,6 @@ function openHist(){
 
 /* ===== ANALYSE INTELLIGENTE ===== */
 
-/* Tendance sur les n derniers points (plus le chiffre est grand, plus la tendance est nette) */
 function tstat(a,n){
   var L=a.length,r=[],k,m=0;
   for(k=L-n;k<L;k++){var x=(a[k]-a[k-1])/a[k-1];r.push(x);m+=x;}
@@ -396,15 +393,12 @@ function tstat(a,n){
   return m/(sd/Math.sqrt(n));
 }
 
-/* RSI : dit si le prix est déjà trop monté (surachat) ou trop descendu (survente) */
 function rsiOf(a,n){
   var L=a.length,g=0,lo=0,k;
   for(k=L-n;k<L;k++){var d=a[k]-a[k-1];if(d>0)g+=d;else lo-=d;}
   return lo===0?100:100-100/(1+g/lo);
 }
 
-/* Test dans le passé : sur cette paire, quand la tendance montait/descendait,
-   est-ce que le prix a continué dans le même sens après d secondes ? (0.50 = hasard) */
 function hitRate(a,d){
   var m=Math.max(10,Math.min(d*2,120)),L=a.length,hit=0,tot=0,k;
   for(k=m;k<L-d;k++){
@@ -418,20 +412,16 @@ function hitRate(a,d){
 
 function analysePair(i){
   var a=S[i].h;
-  /* 1. Tendance sur plusieurs périodes : 20 s, 1 min, 3 min, 10 min, 30 min */
   var T=[tstat(a,20),tstat(a,60),tstat(a,180),tstat(a,600),tstat(a,1700)];
   var W=[0.35,0.25,0.20,0.12,0.08];
   var w=0,k;
   for(k=0;k<5;k++)w+=T[k]*W[k];
   var dir=w>=0?'ACHAT':'VENTE';
-  /* 2. Accord : combien de périodes vont dans le même sens */
   var ag=0;
   for(k=0;k<5;k++){if((T[k]>=0)===(w>=0))ag++;}
   ag/=5;
-  /* 3. Prix déjà trop monté ou trop descendu ? */
   var rsi=rsiOf(a,14);
   var extreme=(dir==='ACHAT'&&rsi>78)||(dir==='VENTE'&&rsi<22);
-  /* 4. Meilleure durée : celle où la tendance de cette paire a le mieux marché dans le passé */
   var bd=DUR[0],bh=0;
   DUR.forEach(function(d){
     var h=hitRate(a,d);
@@ -442,12 +432,22 @@ function analysePair(i){
   return {i:i,dir:dir,score:score,ag:ag,rsi:rsi,d:bd,hit:bh,w:w,good:good};
 }
 
-/* Analyse toutes les paires et renvoie la meilleure */
 function pickBest(){
   var best=null;
   PAIRS.forEach(function(P,i){
     var r=analysePair(i);
     if(!best||r.score>best.score)best=r;
+  });
+  return best;
+}
+
+/* Pour la marge neutre : la paire la plus calme (moins de tendance = couverture plus stable) */
+function pickNeutral(){
+  var best=null;
+  PAIRS.forEach(function(P,i){
+    var r=analysePair(i);
+    var q=Math.abs(r.w)-r.ag;
+    if(!best||q<best.q){best=r;best.q=q;}
   });
   return best;
 }
@@ -484,7 +484,9 @@ function runScan(){
   },3200);
 }
 
-/* ===== BOT AUTOMATIQUE (bouton rond AI) ===== */
+/* ===== BOT AUTOMATIQUE : MARGE NEUTRE (bouton rond AI) =====
+   Le bot ouvre ACHAT + VENTE en même temps, sur la même paire, avec la même mise.
+   Une jambe gagne, l'autre perd. L'arrêt automatique sécurise la jambe gagnante. */
 
 function updateBot(){
   var b=document.getElementById('aibot'),s=document.getElementById('aist');
@@ -496,7 +498,7 @@ function toggleBot(){
   updateBot();
   if(botOn){
     document.getElementById('aist').textContent='Analyse…';
-    toast('🤖 AI activé\nIl analyse tous les marchés et trade tout seul.\nTouchez AI pour l\'arrêter.',4000,'w');
+    toast('🤖 AI neutre activé\nIl ouvre ACHAT + VENTE ensemble, tout seul.\nTouchez AI pour l\'arrêter.',4000,'w');
   }else{
     toast('🤖 AI désactivé',2000,'');
   }
@@ -504,27 +506,26 @@ function toggleBot(){
 function autoBot(){
   if(!botOn)return;
   var st=document.getElementById('aist');
-  if(opens.length){st.textContent='Trade en cours';return;}
+  if(opens.length){st.textContent='Couverture en cours';return;}
   if(scanning)return;
   if(Date.now()<botNext){return;}
   st.textContent='Analyse…';
-  var best=pickBest();
-  if(!best.good){
-    botNext=Date.now()+5000;
-    st.textContent='Je cherche…';
+  var a=parseFloat(document.getElementById('amt').value.replace(',','.'));
+  if(isNaN(a)||a<1){botOn=false;updateBot();toast('Entrez un montant d\'au moins 1.',2500);return;}
+  if(a*2>bal){
+    botOn=false;updateBot();
+    toast('Solde insuffisant pour une couverture\n(2 mises nécessaires)',3500,'l');
     return;
   }
+  var best=pickNeutral();
   cur=best.i;showPair();draw();
   sec=best.d;
   document.getElementById('tval').textContent=fmt(sec);
-  var n=opens.length;
-  placeTrade(best.dir);
-  if(opens.length===n){
-    botOn=false;updateBot();
-    return;
-  }
+  placeTrade('ACHAT',true);
+  placeTrade('VENTE',true);
+  toast('⚖ Marge neutre\n'+PAIRS[cur].n+'\nACHAT + VENTE : $'+fm(a)+' chacun\npour '+lab(sec),3000,'');
   botNext=Date.now()+sec*1000+3000;
-  st.textContent='Trade en cours';
+  st.textContent='Couverture en cours';
 }
 
 /* Bouton AI : un clic = activer / désactiver, glisser = déplacer */
